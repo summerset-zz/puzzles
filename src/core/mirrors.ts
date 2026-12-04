@@ -26,6 +26,11 @@ export const DIR_W = 3;
 const DX = [0, 1, 0, -1];
 const DY = [-1, 0, 1, 0];
 
+/** 某个方向走的格子偏移，给界面画光路用。 */
+export function dirDelta(dir: number): { dx: number; dy: number } {
+  return { dx: DX[dir], dy: DY[dir] };
+}
+
 /** 朝下：按 45° 顺时针旋转的 4 个朝向。 */
 export const ORI_BACK = 0; // ╲
 export const ORI_VERT = 1; // │

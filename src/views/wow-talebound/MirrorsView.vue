@@ -212,7 +212,7 @@ function loadRows(list: string[]): void {
     <div v-if="result" class="wwps-results">
       <div class="wwps-result-summary">{{ summary }}</div>
       <template v-if="solution">
-        <div class="wwps-hint">光路上的格子会亮起来，用不到的镜子淡化显示。</div>
+        <div class="wwps-hint">光路画成一条亮线，没被光碰到的镜子会淡化显示。</div>
         <div class="wwps-result-preview">
           <MirrorsGrid :state="state" :solution="solution" :editable="false" />
         </div>

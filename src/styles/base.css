@@ -900,6 +900,11 @@ a {
 
 /* ---- 反光镜 ---- */
 
+.wwps-mboard {
+  position: relative;
+  width: max-content;
+}
+
 .wwps-mgrid {
   display: grid;
   gap: 3px;
@@ -943,9 +948,8 @@ a {
 }
 
 .wwps-mcell--mirror {
-  color: var(--pz-lens);
   border-color: var(--pz-lens-border);
-  background: color-mix(in srgb, var(--pz-lens) 12%, var(--pz-panel));
+  background: color-mix(in srgb, var(--pz-lens) 10%, var(--pz-panel));
 }
 
 /* 光没经过的镜子淡化掉 */
@@ -953,24 +957,42 @@ a {
   opacity: 0.28;
 }
 
-.wwps-mglyph {
-  font-family: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace;
-  font-weight: 600;
-  transform: translateY(-1px);
+/* 光路与镜面都画在同一张 SVG 上，叠在格子上面 */
+.wwps-moverlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  overflow: visible;
 }
 
-.wwps-mcell--beam {
-  background: var(--pz-beam-bg);
-  border-color: var(--pz-beam);
-  box-shadow: 0 0 10px -2px var(--pz-beam);
+.wwps-mmirror {
+  stroke: var(--pz-lens);
+  stroke-width: 3;
+  stroke-linecap: round;
 }
 
-/* 被光打到的镜子：带一点光晕，但仍然能看出是镜面 */
-.wwps-mcell--mirror.wwps-mcell--beam {
-  color: var(--pz-text-title);
-  background: color-mix(in srgb, var(--pz-beam) 16%, var(--pz-panel));
-  border-color: var(--pz-beam);
-  box-shadow: 0 0 12px -2px var(--pz-beam);
+.wwps-mmirror--dim {
+  opacity: 0.28;
+}
+
+/* 光路：一条折线叠在格子上，不参与布局也不吃点击 */
+.wwps-mbeam-glow {
+  fill: none;
+  stroke: var(--pz-beam);
+  stroke-width: 13;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.16;
+}
+
+.wwps-mbeam-core {
+  fill: none;
+  stroke: var(--pz-beam);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 4px var(--pz-beam));
 }
 
 .wwps-mcell--entry {
