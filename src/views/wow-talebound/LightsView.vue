@@ -142,30 +142,6 @@ function loadRows(list: string[]): void {
         <BaseButton @click="showAscii = !showAscii">ASCII</BaseButton>
       </div>
 
-      <div class="wwps-toolbar">
-        <button
-          class="wwps-btn"
-          :class="{ 'wwps-btn--active': mode === 'shape' }"
-          type="button"
-          @click="setMode('shape')"
-        >
-          画形状
-        </button>
-        <button
-          class="wwps-btn"
-          :class="{ 'wwps-btn--active': mode === 'lights' }"
-          type="button"
-          @click="setMode('lights')"
-        >
-          点灯
-        </button>
-        <button class="wwps-btn" type="button" @click="store.clearBoard()">清空场地</button>
-        <button class="wwps-btn" type="button" @click="store.fillBoard()">填满场地</button>
-        <button class="wwps-btn" type="button" @click="store.allOff()">全灭</button>
-        <button class="wwps-btn" type="button" @click="store.allOn()">全亮</button>
-        <button class="wwps-btn" type="button" @click="showAscii = !showAscii">ASCII</button>
-      </div>
-
       <div class="wwps-editor-host">
         <LightsGrid :state="displayState" :presses="displayPresses" editable @cell="onCell" />
       </div>
