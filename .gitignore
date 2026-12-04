@@ -6,6 +6,9 @@ dist-preview/
 .DS_Store
 .vite/
 
+# 本地商议记录 / 草稿，只留在本机
+.notes/
+
 # yarn 4：只保留需要入库的子目录
 .yarn/*
 !.yarn/patches
