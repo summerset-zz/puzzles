@@ -1,7 +1,62 @@
 /* warcraftwiki-puzzlesolver
- * 暗色主题。所有选择器都带 .wwps 前缀，避免污染维基页面本身。
+ * 暗色主题。所有组件样式都带 .wwps 前缀，避免与宿主页面冲突。
  * 不使用 CSS 变量 / @layer，方便嵌进各种老旧皮肤。
  */
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  margin: 0;
+  background: #010409;
+  color: #e6edf3;
+}
+
+body {
+  padding: 24px 16px 56px;
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+}
+
+/* ---- 应用外壳 ---- */
+
+.app-shell {
+  max-width: 1040px;
+  margin: 0 auto;
+}
+
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin-bottom: 18px;
+}
+
+.app-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.app-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* 路由链接复用页签样式 */
+.app-nav a.wwps-tab {
+  text-decoration: none;
+}
+
+.app-main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
 
 .wwps {
   box-sizing: border-box;

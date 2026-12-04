@@ -1,9 +1,11 @@
 {
   "compilerOptions": {
-    "target": "ES5",
-    "lib": ["ES5", "DOM"],
+    "target": "ES2020",
+    "useDefineForClassFields": true,
     "module": "ESNext",
     "moduleResolution": "Bundler",
+    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "jsx": "preserve",
     "strict": true,
     "noImplicitReturns": true,
     "noUnusedLocals": true,
@@ -11,10 +13,11 @@
     "noFallthroughCasesInSwitch": true,
     "forceConsistentCasingInFileNames": true,
     "isolatedModules": true,
+    "resolveJsonModule": true,
     "skipLibCheck": true,
-    "types": [],
-    "sourceMap": false,
-    "declaration": false
+    "noEmit": true,
+    "types": []
   },
-  "include": ["src", "tests"]
+  "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.vue", "tests/**/*.ts"],
+  "exclude": ["node_modules", "dist"]
 }

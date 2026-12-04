@@ -1,21 +1,20 @@
 import { defineConfig } from 'vite';
+import vue from '@vitejs/plugin-vue';
 
 /**
- * 只在开发时使用。
- *
- * 正式产物请用 `yarn build`（rollup + tsc → ES5）。
- * 这里不能用 `vite build`：Vite 的语法降级走 esbuild，而 esbuild 最低只到 ES2015，
- * 无法产出 ES5。
+ * GitHub Pages 部署：
+ * - base 用相对路径，仓库站点（/repo/）和用户站点（/）都能用。
+ * - 路由用 hash 模式（见 src/router），所以不需要 404.html 回退。
  */
 export default defineConfig({
-  root: '.',
   base: './',
+  plugins: [vue()],
   server: {
     port: 5180,
     strictPort: true,
   },
   build: {
-    target: 'es2018',
-    outDir: 'dist-preview',
+    outDir: 'dist',
+    sourcemap: false,
   },
 });

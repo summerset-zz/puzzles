@@ -1,84 +1,63 @@
 # warcraftwiki-puzzlesolver
 
-嵌入式解谜小工具，目前包含四个玩法：
+四个解谜工具的集合，部署在 GitHub Pages 上。
 
 1. **方块拼图** —— 用标准 Tetris 方块铺满不规则场地。
 2. **关灯（Lights Out）** —— 给定场地与初始灯态，给出要点击的格子及顺序。
 3. **花田（Numberlink / 数连）** —— 每种颜色两朵花，用不相交的路径连起来。
 4. **接水管** —— 旋转管道，把入口的水引到出口，且不能漏水。
 
-四者用页签切换。
+## 技术栈
+
+Vue 3（`<script setup>`）+ vue-router（hash 模式）+ Pinia + Vite 7 + TypeScript。
+
+- 求解逻辑全部在 `src/core/`，不依赖框架，可以单独测试。
+- 每个玩法一个 Pinia store，切换路由不会丢状态。
 
 ## 命令
 
 | 命令 | 作用 |
 | --- | --- |
 | `yarn dev` | Vite 开发服务器（<http://localhost:5180>） |
-| `yarn test` | Vitest 单测（core 逻辑） |
-| `yarn type:check` | `tsc --noEmit`，只读 |
-| `yarn build` | Rollup 打包 → `dist/` |
+| `yarn test` | Vitest 单测（只测 core 逻辑） |
+| `yarn type:check` | `vue-tsc --noEmit` |
+| `yarn build` | 类型检查 + 构建到 `dist/` |
+| `yarn preview` | 本地预览构建产物 |
 
-> **不要用 `vite build`**：Vite 的降级走 esbuild，而 esbuild 最低只到 ES2015，产不出 ES5。
+## 部署到 GitHub Pages
 
-## 产物
+- `vite.config.mjs` 里 `base: './'`，仓库站点（`/repo/`）和用户站点（`/`）都能直接用。
+- 路由是 **hash 模式**（`#/pack`），静态托管不需要 404.html 回退。
+- 把 `dist/` 推到 `gh-pages` 分支（或用 Actions）即可。
 
-```
-dist/warcraftwiki-puzzlesolver.js    # IIFE，全局变量 WCWPuzzleSolver
-dist/warcraftwiki-puzzlesolver.css   # 所有选择器都带 .wwps 前缀
-```
+## 路由
 
-- 面板是**暗色主题**（`#0d1117` 底 / `#e6edf3` 字），色板与高亮色都按暗背景调过对比度。
-- 所有样式作用域在 `.wwps` 下，不会影响维基页面本身。
+| 路径 | 页面 |
+| --- | --- |
+| `#/` | 重定向到 `#/pack` |
+| `#/pack` | 方块拼图 |
+| `#/lights` | 关灯 |
+| `#/flowers` | 花田 |
+| `#/pipes` | 接水管 |
+| 其它 | 重定向到 `#/pack` |
 
-引入方式：
+## 主题
 
-```html
-<link rel="stylesheet" href="…/warcraftwiki-puzzlesolver.css" />
-<script src="…/warcraftwiki-puzzlesolver.js"></script>
-
-<div data-wwps="cross-8x8"></div>
-```
-
-- `data-wwps` 的值是**方块拼图**的预设 id，留空则用默认 8×8 场地。
-- `data-wwps-tab="lights"` / `"flowers"` / `"pipes"` 让该实例直接打开对应页。
-- 也可以手动挂载：
-  `WCWPuzzleSolver.mount(el, { tab: 'lights', pack: { preset: 'cross-8x8' }, lights: { preset: 'classic-5x5' } })`。
-
-### 用地址参数控制初始页
-
-`?wwps=pack` / `?wwps=lights` / `?wwps=flowers` / `?wwps=pipes`（也支持写在 hash 里）。
-切换页签时会用 `history.replaceState` 把参数写回地址栏，方便直接分享链接；
-传 `syncUrl: false` 可关闭写回。
-
-## ES5 约束（重要）
-
-`tsconfig.json` 里 `target: "ES5"` + `lib: ["ES5", "DOM"]`。
-
-- 语法层面（箭头、`let/const`、模板串、解构、`?.`、`??`、展开）TS 会自动降级，随便写。
-- **运行时 API 不降级**，以下一律禁用：
-  `Map` / `Set` / `Symbol` / `Promise`、`Object.assign`、`Array.from`、
-  `Array.prototype.includes/fill/find`、`String.prototype.repeat/padStart`、
-  `async/await`（引入 Promise）、`function*`（`__generator` 依赖 `Symbol.iterator`）、`for...of`。
-- `lib` 只到 ES5 会让上面这些**编译期就报错**，这是刻意的护栏。
+暗色（`#0d1117` 底 / `#e6edf3` 字）。所有组件样式都带 `.wwps` 前缀，色板按暗背景调过对比度。
 
 ## 结构
 
 ```
-src/core/geometry.ts   7 种方块 → 去重旋转态（缓存）
-src/core/board.ts      场地 Uint8Array 表示 + ASCII 互转
-src/core/validate.ts   数量/连通性校验
-src/core/solver.ts     精确覆盖回溯（MRV + 同种方块库存）
-src/core/lights.ts     关灯：GF(2) 高斯消元
-src/core/flowers.ts    花田：不相交路径回溯
-src/core/pipes.ts      接水管：水扩散 + 旋转回溯
-src/ui/app.ts          方块拼图界面
-src/ui/lightsApp.ts    关灯界面
-src/ui/flowersApp.ts   花田界面
-src/ui/pipesApp.ts     接水管界面
-src/ui/shell.ts        页签外壳 + URL 参数
-src/ui/*               公共 DOM 组件（网格、计数、结果）
+src/core/*.ts          纯求解逻辑（无框架依赖）
+src/stores/*.ts        每个玩法一个 Pinia store
+src/views/*.vue        四个页面
+src/components/*.vue   网格 / ASCII 面板等公共组件
+src/workers/           flowers.worker.ts（花田长搜索跑在 Worker 里）
+src/router/index.ts    hash 路由
+src/palette.ts         配色
+src/style.css          全局暗色样式
 src/presets.ts         四个玩法的内置谜题
-src/index.ts           对外入口 + data-wwps 自动挂载
+tests/*.test.ts        core 逻辑单测
 ```
 
 ## 方块拼图：求解器要点
@@ -107,10 +86,9 @@ src/index.ts           对外入口 + data-wwps 自动挂载
 
 ### 为什么不会卡死页面
 
-- 求解跑在 **Web Worker** 里：`solveFlowers.toString()` 内联进 Blob，产物仍是单个 js 文件。
-- 环境不允许 blob worker（站点 CSP）时自动降级为主线程同步计算。
+- 求解跑在 **Web Worker** 里（`src/workers/flowers.worker.ts`，由 Vite 打包）。
+- Worker 创建失败时自动降级为主线程同步计算。
 - 两条路径都有兜底：**节点上限 2000 万 + 时间预算 2 秒**，到点一定返回。
-- 实测 11×11 复杂谜题：点击返回 0.7 ms，求解期间切页签 1.2 ms 响应，1.2 秒后给出结论。
 
 ## 接水管：求解器要点
 
