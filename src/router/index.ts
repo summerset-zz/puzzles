@@ -1,19 +1,62 @@
 import { createRouter, createWebHashHistory } from 'vue-router';
 
 /**
- * GitHub Pages 用 hash 路由：不需要 404.html 回退，任何静态托管都能直接跑。
- * 路由表先给一个合理的默认值，后续可以随意调整。
+ * 站点部署在 summerset-zz.github.io/puzzles，路由根即 puzzles。
+ * 用 hash 模式，静态托管不需要 404.html 回退。
+ *
+ *   /                                  站点首页（模块列表）
+ *   /wow-talebound                     魔兽世界：奇闻之境（模块首页）
+ *   /wow-talebound/{pack,lights,flowers,pipes}
+ *
+ * route.meta.theme 决定 <body> 挂哪个主题类，样式见 src/styles/themes/。
+ * 子路由不写 theme 时继承父路由的 meta。
  */
 const router = createRouter({
   history: createWebHashHistory(),
   routes: [
-    { path: '/', redirect: '/pack' },
-    { path: '/pack', name: 'pack', component: () => import('../views/PackView.vue') },
-    { path: '/lights', name: 'lights', component: () => import('../views/LightsView.vue') },
-    { path: '/flowers', name: 'flowers', component: () => import('../views/FlowersView.vue') },
-    { path: '/pipes', name: 'pipes', component: () => import('../views/PipesView.vue') },
-    { path: '/:pathMatch(.*)*', redirect: '/pack' },
+    {
+      path: '/',
+      name: 'site-home',
+      component: () => import('../views/SiteHome.vue'),
+      meta: { theme: 'wow' },
+    },
+    {
+      path: '/wow-talebound',
+      component: () => import('../views/wow-talebound/TaleboundLayout.vue'),
+      meta: { theme: 'wow' },
+      children: [
+        {
+          path: '',
+          name: 'talebound-home',
+          component: () => import('../views/wow-talebound/TaleboundHome.vue'),
+        },
+        {
+          path: 'pack',
+          name: 'talebound-pack',
+          component: () => import('../views/wow-talebound/PackView.vue'),
+        },
+        {
+          path: 'lights',
+          name: 'talebound-lights',
+          component: () => import('../views/wow-talebound/LightsView.vue'),
+        },
+        {
+          path: 'flowers',
+          name: 'talebound-flowers',
+          component: () => import('../views/wow-talebound/FlowersView.vue'),
+        },
+        {
+          path: 'pipes',
+          name: 'talebound-pipes',
+          component: () => import('../views/wow-talebound/PipesView.vue'),
+        },
+      ],
+    },
+    { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
+  scrollBehavior: function () {
+    return { top: 0 };
+  },
 });
 
 export default router;

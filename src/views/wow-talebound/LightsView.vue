@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
-import { useLightsStore } from '../stores/lights';
-import type { LightsMode } from '../stores/lights';
-import { LIGHTS_PRESETS } from '../presets';
-import type { LightsState } from '../core/lights';
-import LightsGrid from '../components/LightsGrid.vue';
-import AsciiPanel from '../components/AsciiPanel.vue';
+import { useLightsStore } from '../../stores/lights';
+import type { LightsMode } from '../../stores/lights';
+import { LIGHTS_PRESETS } from '../../presets';
+import type { LightsState } from '../../core/lights';
+import LightsGrid from '../../components/LightsGrid.vue';
+import AsciiPanel from '../../components/AsciiPanel.vue';
 
 const store = useLightsStore();
 const { state, presetId, mode, result, index, currentSolution, onCount } = storeToRefs(store);

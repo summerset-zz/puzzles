@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
-import { usePackStore } from '../stores/pack';
-import { PRESETS } from '../presets';
-import { PIECE_COLORS } from '../palette';
-import { PIECE_KINDS, PIECE_LABELS, getOrientations } from '../core/geometry';
-import type { PieceKind } from '../core/geometry';
-import { boardToRows } from '../core/board';
-import PackBoard from '../components/PackBoard.vue';
-import AsciiPanel from '../components/AsciiPanel.vue';
+import { usePackStore } from '../../stores/pack';
+import { PRESETS } from '../../presets';
+import { PIECE_COLORS } from '../../palette';
+import { PIECE_KINDS, PIECE_LABELS, getOrientations } from '../../core/geometry';
+import type { PieceKind } from '../../core/geometry';
+import { boardToRows } from '../../core/board';
+import PackBoard from '../../components/PackBoard.vue';
+import AsciiPanel from '../../components/AsciiPanel.vue';
 
 const store = usePackStore();
 const { board, counts, presetId, solutions, stats, issues, invalid, cells, pieces } = storeToRefs(store);

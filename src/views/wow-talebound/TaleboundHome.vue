@@ -1,0 +1,24 @@
+<script setup lang="ts">
+import { RouterLink } from 'vue-router';
+</script>
+
+<template>
+  <div class="site-modules">
+    <RouterLink class="site-card" to="/wow-talebound/pack">
+      <h2>方块拼图</h2>
+      <p>用标准 Tetris 方块铺满不规则场地。</p>
+    </RouterLink>
+    <RouterLink class="site-card" to="/wow-talebound/lights">
+      <h2>关灯</h2>
+      <p>给定场地与初始灯态，给出要点击的格子及顺序。</p>
+    </RouterLink>
+    <RouterLink class="site-card" to="/wow-talebound/flowers">
+      <h2>花田</h2>
+      <p>每种颜色两朵花，用不相交的路径连起来。</p>
+    </RouterLink>
+    <RouterLink class="site-card" to="/wow-talebound/pipes">
+      <h2>接水管</h2>
+      <p>旋转管道把水引到出口，且不能让水漏出来。</p>
+    </RouterLink>
+  </div>
+</template>

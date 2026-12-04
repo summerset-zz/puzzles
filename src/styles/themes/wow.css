@@ -1,0 +1,54 @@
+/**
+ * 魔兽世界主题 —— `wow` 与 `wow-talebound` 共用这一套。
+ * 配色取自 2018 年那套 UI 设计稿的色板：
+ *   background #1A0F0B / background-alt #0d0c12 / body text #ebdec2
+ *   title #ffffff / link #f7b10a / tone-red #ea3012 / tone-blue #38A9FF
+ *
+ * 类名挂在 <body> 上，所以整页（包括站点外壳与谜题面板）都能取到变量。
+ */
+
+.theme-wow {
+  color-scheme: dark;
+
+  /* 底色层级 */
+  --pz-bg-deep: #0d0c12;
+  --pz-panel: #1a0f0b;
+  --pz-panel-2: #24170f;
+  --pz-panel-3: #2f1e14;
+  --pz-panel-deep: #120b08;
+
+  /* 边框 */
+  --pz-border: #4a3427;
+  --pz-border-strong: #6b4a33;
+  --pz-dashed: #4a3629;
+
+  /* 文字 */
+  --pz-text-title: #ffffff;
+  --pz-text: #ebdec2;
+  --pz-text-soft: #d8c9a8;
+  --pz-text-dim: rgba(235, 222, 194, 0.7);
+  --pz-text-muted: rgba(235, 222, 194, 0.45);
+
+  /* 强调色（金色） */
+  --pz-accent: #f7b10a;
+  --pz-accent-hover: #ffd36b;
+  --pz-on-accent: #1a0f0b;
+
+  /* 状态 */
+  --pz-ok: #6fd08c;
+  --pz-danger: #ea3012;
+  --pz-warn: #f7b10a;
+
+  /* 方块拼图场地 */
+  --pz-cell-on: #35231a;
+  --pz-cell-on-border: #5a3f2c;
+
+  /* 关灯 */
+  --pz-lamp: #ffd644;
+  --pz-lamp-border: #efb71c;
+
+  /* 接水管水路 */
+  --pz-water-bg: #0f2a33;
+  --pz-water-border: #38a9ff;
+  --pz-water-text: #7cc7ff;
+}

@@ -32,32 +32,43 @@ Vue 3（`<script setup>`）+ vue-router（hash 模式）+ Pinia + Vite 7 + TypeS
 
 ## 路由
 
-| 路径 | 页面 |
-| --- | --- |
-| `#/` | 重定向到 `#/pack` |
-| `#/pack` | 方块拼图 |
-| `#/lights` | 关灯 |
-| `#/flowers` | 花田 |
-| `#/pipes` | 接水管 |
-| 其它 | 重定向到 `#/pack` |
+| 路径 | 页面 | 主题 |
+| --- | --- | --- |
+| `#/` | 站点首页（模块列表） | wow |
+| `#/wow-talebound` | 魔兽世界：奇闻之境（谜题列表） | wow |
+| `#/wow-talebound/pack` | 方块拼图 | wow |
+| `#/wow-talebound/lights` | 关灯 | wow |
+| `#/wow-talebound/flowers` | 花田 | wow |
+| `#/wow-talebound/pipes` | 接水管 | wow |
+| 其它 | 重定向到 `#/` | |
 
-## 主题
+`route.meta.theme` 决定主题；子路由不写时继承父路由。
 
-暗色（`#0d1117` 底 / `#e6edf3` 字）。所有组件样式都带 `.wwps` 前缀，色板按暗背景调过对比度。
+## 主题分层
+
+```
+src/styles/base.css          全站布局 + 组件样式（颜色全部走 var(--pz-*)）
+src/styles/themes/wow.css    wow 配色表（wow / wow-talebound 共用）
+```
+
+- `App.vue` 监听 `route.meta.theme`，把 `theme-<name>` 类挂到 `<body>`。
+- 换肤只需新增 `themes/xxx.css` 并在 `main.ts` import 一行，变量值全部写在 `.theme-xxx` 里。
+- 配色取自 2018 年那套魔兽 UI 设计稿：`#1a0f0b` 底 / `#ebdec2` 正文 / `#f7b10a` 金色强调。
 
 ## 结构
 
 ```
-src/core/*.ts          纯求解逻辑（无框架依赖）
-src/stores/*.ts        每个玩法一个 Pinia store
-src/views/*.vue        四个页面
-src/components/*.vue   网格 / ASCII 面板等公共组件
-src/workers/           flowers.worker.ts（花田长搜索跑在 Worker 里）
-src/router/index.ts    hash 路由
-src/palette.ts         配色
-src/style.css          全局暗色样式
-src/presets.ts         四个玩法的内置谜题
-tests/*.test.ts        core 逻辑单测
+src/core/*.ts                纯求解逻辑（无框架依赖）
+src/stores/*.ts              每个玩法一个 Pinia store
+src/views/SiteHome.vue       站点首页
+src/views/wow-talebound/     模块：TaleboundLayout（页头+子导航）、TaleboundHome、四个谜题页
+src/components/*.vue         网格 / ASCII 面板等公共组件
+src/workers/                 flowers.worker.ts（花田长搜索跑在 Worker 里）
+src/router/index.ts          hash 路由 + meta.theme
+src/styles/                  base.css + themes/
+src/palette.ts               谜题内部配色（方块 / 花色）
+src/presets.ts               各玩法的内置谜题
+tests/*.test.ts              core 逻辑单测
 ```
 
 ## 方块拼图：求解器要点
@@ -102,3 +113,13 @@ tests/*.test.ts        core 逻辑单测
 ## 许可
 
 MIT
+
+## 站点和路由规划
+项目预计发到`summerset-zz.github.io/puzzles`中，所以路由根是puzzles。
+- 每个子路由都可以指定一组样式，基础组件库建议共用，但分别加载不同的配色表等。
+
+目前已有的谜题属于`魔兽世界:奇闻之境`。子路由使用`wow-talebound`。
+- 必定会存在多个路由模块共用样式的情况。例如`wow`和`wow-talebound`会共用一套样式。文件结构上注意一下。
+- wow的样式方面，我曾经设计过一套UI，我把他们放在了`C:\Users\huiji-2022-1\Downloads\2018-原型及UI-魔兽世界数据库`。原本是为数据库准备的，但你可以考虑参考配色。
+
+组件库方面：我们之前用的是`naive-ui`，但是除了默认样式之外定制起来比较困难。你可以看一下`D:\git repo\fontcover-workspace\fontcover-v2`用的是什么组件库。但是注意，我们做的是spa，fontcover是nuxt。

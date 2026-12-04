@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { storeToRefs } from 'pinia';
-import { useFlowersStore } from '../stores/flowers';
-import type { FlowersMode } from '../stores/flowers';
-import { FLOWER_PRESETS } from '../presets';
-import { FLOWER_COLORS } from '../palette';
-import { hasFlowerError, validateFlowerState } from '../core/flowers';
-import FlowerGrid from '../components/FlowerGrid.vue';
-import AsciiPanel from '../components/AsciiPanel.vue';
+import { useFlowersStore } from '../../stores/flowers';
+import type { FlowersMode } from '../../stores/flowers';
+import { FLOWER_PRESETS } from '../../presets';
+import { FLOWER_COLORS } from '../../palette';
+import { hasFlowerError, validateFlowerState } from '../../core/flowers';
+import FlowerGrid from '../../components/FlowerGrid.vue';
+import AsciiPanel from '../../components/AsciiPanel.vue';
 
 const store = useFlowersStore();
 const { state, presetId, mode, activeColor, fillAll, result, busy, totalFlowers, colorCount } = storeToRefs(store);

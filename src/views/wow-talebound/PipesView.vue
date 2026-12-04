@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { storeToRefs } from 'pinia';
-import { usePipesStore } from '../stores/pipes';
-import { PIPE_PRESETS } from '../presets';
-import PipesGrid from '../components/PipesGrid.vue';
-import AsciiPanel from '../components/AsciiPanel.vue';
+import { usePipesStore } from '../../stores/pipes';
+import { PIPE_PRESETS } from '../../presets';
+import PipesGrid from '../../components/PipesGrid.vue';
+import AsciiPanel from '../../components/AsciiPanel.vue';
 
 const store = usePipesStore();
 const { state, presetId, result, pipeCount } = storeToRefs(store);
