@@ -27,9 +27,12 @@ Vue 3（`<script setup>`）+ vue-router（hash 模式）+ Pinia + Vite 7 + TypeS
 
 ## 部署到 GitHub Pages
 
-- `vite.config.mjs` 里 `base: './'`，仓库站点（`/repo/`）和用户站点（`/`）都能直接用。
-- 路由是 **hash 模式**（`#/pack`），静态托管不需要 404.html 回退。
-- 把 `dist/` 推到 `gh-pages` 分支（或用 Actions）即可。
+- 仓库：`git@github.com:summerset-zz/puzzles.git`，站点是仓库站点 → <https://summerset-zz.github.io/puzzles/>
+- 发布走 **GitHub Actions**（`.github/workflows/deploy.yml`），Pages 的 Source 选 "GitHub Actions"。
+- 推送到 `main` 或手动 `workflow_dispatch` 触发：`yarn install --immutable` → `yarn test` → `yarn build` → 上传 `dist/`。
+- `vite.config.mjs` 里 `base: './'`，仓库站点（`/puzzles/`）和用户站点（`/`）都能直接用。
+- 路由是 **hash 模式**（`#/pack`），静态托管不需要 404.html 回退，也不用担心子路径 404。
+- 本地不需要手动部署：`yarn build` 的产物只给 CI 用（`dist/` 不入库）。
 
 ## 路由
 

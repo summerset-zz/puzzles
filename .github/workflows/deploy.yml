@@ -1,0 +1,78 @@
+name: Deploy to GitHub Pages
+
+# 仓库站点（project site）走 Actions 发布：
+#   https://summerset-zz.github.io/puzzles/
+# 需要在 Settings → Pages → Source 里选 "GitHub Actions"（已配置）。
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Pages 的 OIDC 发布需要 id-token: write
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 同一时间只跑一个部署；发布过程不打断
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  # corepack 从网络拉 yarn 4.9.2 时不要停下来等交互确认
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: 0
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Enable corepack
+        run: |
+          corepack enable
+          yarn --version
+
+      - name: Restore yarn cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.yarn/berry/cache
+          key: yarn-${{ runner.os }}-${{ hashFiles('yarn.lock') }}
+          restore-keys: |
+            yarn-${{ runner.os }}-
+
+      - name: Install
+        run: yarn install --immutable
+
+      - name: Test
+        run: yarn test
+
+      - name: Build
+        run: yarn build
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
