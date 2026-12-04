@@ -101,28 +101,23 @@ export interface FlowerPreset {
   id: string;
   name: string;
   rows: string[];
-  /** 该预设默认是否要求填满所有空格。 */
-  fillAll: boolean;
 }
 
 export const FLOWER_PRESETS: FlowerPreset[] = [
   {
     id: 'intro-5x5',
-    name: '5×5 入门（3 色 · 铺满）',
+    name: '5×5 入门（3 色）',
     rows: ['1####', '21###', '#####', '##32#', '####3'],
-    fillAll: true,
   },
   {
     id: 'packed-7x7',
-    name: '7×7 铺满（4 色）',
+    name: '7×7（4 色）',
     rows: ['1######', '#21####', '#######', '###23##', '#######', '#####34', '######4'],
-    fillAll: true,
   },
   {
     id: 'free-7x7',
-    name: '7×7 自由连线（4 色 · 不必填满）',
+    name: '7×7 散开（4 色）',
     rows: ['#######', '##3####', '###3#4#', '#2#####', '###2##4', '#######', '##1##1#'],
-    fillAll: false,
   },
 ];
 

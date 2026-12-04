@@ -417,6 +417,31 @@ a {
   border-color: transparent;
 }
 
+/* 解法：每个方块画成一整块连续形状，靠细缝分开相邻方块 */
+.wwps-packsol {
+  display: block;
+}
+
+.wwps-packsol-field {
+  fill: var(--pz-cell-on);
+  stroke: var(--pz-cell-on-border);
+  stroke-width: 1.5;
+}
+
+.wwps-packsol-piece {
+  stroke: var(--pz-panel-deep);
+  stroke-width: 2.5;
+  stroke-linejoin: miter;
+}
+
+.wwps-packsol-label {
+  fill: var(--pz-bg-deep);
+  opacity: 0.55;
+  font-weight: 700;
+  font-family: inherit;
+  pointer-events: none;
+}
+
 /* ---- 方块面板 ---- */
 
 .wwps-pieces {
@@ -717,6 +742,11 @@ a {
 
 /* ---- 花田 ---- */
 
+.wwps-fboard {
+  position: relative;
+  width: max-content;
+}
+
 .wwps-flowergrid {
   display: grid;
   gap: 3px;
@@ -739,9 +769,6 @@ a {
   border-radius: 4px;
   border: 1px solid var(--pz-border);
   background: var(--pz-panel);
-  font-size: 11px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
 }
 
 .wwps-fcell--wall {
@@ -750,8 +777,29 @@ a {
   background: transparent;
 }
 
-.wwps-fcell--flower {
-  color: #ffffff;
+.wwps-foverlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.wwps-fpath {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.wwps-flower-dot {
+  stroke: var(--pz-panel-deep);
+  stroke-width: 1.5;
+}
+
+.wwps-flower-label {
+  fill: var(--pz-text-title);
+  font-weight: 700;
+  font-family: inherit;
+  pointer-events: none;
 }
 
 .wwps-palette {
@@ -791,11 +839,16 @@ a {
 
 /* ---- 接水管 ---- */
 
+.wwps-pboard {
+  position: relative;
+  width: max-content;
+}
+
 .wwps-pipegrid {
   display: grid;
   gap: 3px;
   width: max-content;
-  padding: 6px;
+  padding: 14px;
   border-radius: 8px;
   background: var(--pz-panel-2);
   user-select: none;
@@ -807,27 +860,15 @@ a {
 }
 
 .wwps-pcell {
-  display: flex;
-  align-items: center;
-  justify-content: center;
   border-radius: 4px;
-  border: 1px solid var(--pz-border);
-  background: var(--pz-panel);
-  font: 24px/1 ui-monospace, SFMono-Regular, Consolas, monospace;
-  color: var(--pz-text-soft);
+  border: 1px solid color-mix(in srgb, var(--pz-border) 50%, transparent);
+  background: transparent;
 }
 
 .wwps-pcell--empty {
-  background: var(--pz-panel-deep);
+  background: transparent;
   border-style: dashed;
   border-color: var(--pz-panel-3);
-}
-
-.wwps-pcell--water {
-  background: var(--pz-water-bg);
-  border-color: var(--pz-water-border);
-  color: var(--pz-water-text);
-  text-shadow: 0 0 8px rgba(56, 169, 255, 0.55);
 }
 
 .wwps-pcell--hidden {
@@ -835,24 +876,44 @@ a {
   background: transparent;
 }
 
-.wwps-pmarkrow {
-  height: 16px;
+.wwps-poverlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  overflow: visible;
 }
 
-.wwps-pmark {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 13px;
-  line-height: 1;
+.wwps-ppipe-casing,
+.wwps-ppipe-core {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.wwps-pmark--entry {
-  color: var(--pz-water-border);
+.wwps-ppipe-casing {
+  stroke: var(--pz-pipe-casing);
 }
 
-.wwps-pmark--exit {
-  color: var(--pz-ok);
+.wwps-ppipe-core {
+  stroke: var(--pz-pipe-core);
+}
+
+.wwps-ppipe-core--water {
+  stroke: var(--pz-water-border);
+  filter: drop-shadow(0 0 4px var(--pz-water-border));
+}
+
+.wwps-ppipe-mark {
+  stroke: none;
+}
+
+.wwps-ppipe-mark--entry {
+  fill: var(--pz-water-border);
+}
+
+.wwps-ppipe-mark--exit {
+  fill: var(--pz-ok);
 }
 
 /* ---- 宝石 ---- */

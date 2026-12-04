@@ -8,6 +8,7 @@ import { PIECE_KINDS, PIECE_LABELS, getOrientations } from '../../core/geometry'
 import type { PieceKind } from '../../core/geometry';
 import { boardToRows } from '../../core/board';
 import PackBoard from '../../components/PackBoard.vue';
+import PackSolution from '../../components/PackSolution.vue';
 import AsciiPanel from '../../components/AsciiPanel.vue';
 import BaseButton from '../../components/ui/BaseButton.vue';
 import BaseInput from '../../components/ui/BaseInput.vue';
@@ -48,21 +49,6 @@ const previews = computed(function () {
 
 const rows = computed(function () {
   return boardToRows(board.value);
-});
-
-const resultColors = computed(function () {
-  const solution = solutions.value[resultIndex.value];
-  if (!solution) return null;
-  const total = board.value.w * board.value.h;
-  const colors: Array<string | null> = [];
-  for (let i = 0; i < total; i++) colors.push(null);
-  for (let i = 0; i < solution.length; i++) {
-    const placement = solution[i];
-    for (let k = 0; k < placement.cells.length; k++) {
-      colors[placement.cells[k]] = PIECE_COLORS[placement.kind];
-    }
-  }
-  return colors;
 });
 
 const presetOptions = computed(function () {
@@ -198,7 +184,7 @@ function loadRows(list: string[]): void {
         <BaseButton :disabled="resultIndex >= solutions.length - 1" @click="resultIndex++">下一个 ›</BaseButton>
       </div>
       <div class="wwps-result-preview">
-        <PackBoard :board="board" :colors="resultColors" :editable="false" />
+        <PackSolution :board="board" :placements="solutions[resultIndex]" />
       </div>
     </div>
   </div>

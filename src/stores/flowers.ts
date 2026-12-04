@@ -22,7 +22,8 @@ export const useFlowersStore = defineStore('flowers', () => {
   const presetId = ref(FLOWER_PRESETS[0].id);
   const mode = ref<FlowersMode>('flower');
   const activeColor = ref(0);
-  const fillAll = ref(true);
+  /** 经典 Numberlink 要求铺满；默认关闭，由使用者自己勾。 */
+  const fillAll = ref(false);
   const result = ref<FlowerSolveResult | null>(null);
   const busy = ref(false);
 
@@ -112,7 +113,6 @@ export const useFlowersStore = defineStore('flowers', () => {
     const picked = findFlowerPreset(id);
     if (!picked) return;
     state.value = parseFlowerRows(picked.rows);
-    fillAll.value = picked.fillAll;
     presetId.value = id;
     clearResult();
   }
