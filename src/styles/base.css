@@ -748,6 +748,88 @@ a {
   color: var(--pz-ok);
 }
 
+/* ---- 宝石 ---- */
+
+.wwps-gemgrid {
+  display: grid;
+  gap: 4px;
+  width: max-content;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--pz-panel-2);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.wwps-gemgrid--editable {
+  cursor: pointer;
+}
+
+.wwps-gcell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  border: 2px solid var(--gem-base);
+  background: color-mix(in srgb, var(--gem-base) 18%, var(--pz-panel-deep));
+  transition: transform 0.08s ease, box-shadow 0.12s ease;
+}
+
+.wwps-gemgrid--editable .wwps-gcell:hover {
+  transform: translateY(-1px);
+}
+
+.wwps-gcell--ok {
+  box-shadow: 0 0 0 2px var(--pz-ok) inset, 0 0 12px -3px var(--pz-ok);
+}
+
+.wwps-gem {
+  width: 56%;
+  height: 56%;
+  border-radius: 50%;
+  background: var(--gem-fill);
+  box-shadow: 0 0 10px -3px var(--gem-fill), inset 0 -2px 4px rgba(0, 0, 0, 0.35);
+}
+
+/* ---- 步骤列表 ---- */
+
+.wwps-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.wwps-step {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--pz-text-soft);
+  background: var(--pz-panel-2);
+  border: 1px solid var(--pz-border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.wwps-step:hover {
+  border-color: var(--pz-border-strong);
+  color: var(--pz-text);
+}
+
+.wwps-step--active {
+  color: var(--pz-on-accent);
+  background: var(--pz-accent);
+  border-color: var(--pz-accent);
+}
+
+.wwps-step-index {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  opacity: 0.7;
+}
+
 @media (max-width: 640px) {
   .wwps {
     grid-template-columns: minmax(0, 1fr);

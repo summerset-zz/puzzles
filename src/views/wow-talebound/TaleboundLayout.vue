@@ -11,6 +11,7 @@ import { RouterLink, RouterView } from 'vue-router';
       <RouterLink class="wwps-tab" active-class="wwps-tab--active" to="/wow-talebound/lights">关灯</RouterLink>
       <RouterLink class="wwps-tab" active-class="wwps-tab--active" to="/wow-talebound/flowers">花田</RouterLink>
       <RouterLink class="wwps-tab" active-class="wwps-tab--active" to="/wow-talebound/pipes">接水管</RouterLink>
+      <RouterLink class="wwps-tab" active-class="wwps-tab--active" to="/wow-talebound/gems">宝石</RouterLink>
     </nav>
   </div>
 

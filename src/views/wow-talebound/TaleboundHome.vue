@@ -20,5 +20,9 @@ import { RouterLink } from 'vue-router';
       <h2>接水管</h2>
       <p>旋转管道把水引到出口，且不能让水漏出来。</p>
     </RouterLink>
+    <RouterLink class="site-card" to="/wow-talebound/gems">
+      <h2>宝石</h2>
+      <p>推行推列把宝石挪到同色底座上，给出最短步骤。</p>
+    </RouterLink>
   </div>
 </template>

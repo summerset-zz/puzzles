@@ -6,6 +6,7 @@
 2. **关灯（Lights Out）** —— 给定场地与初始灯态，给出要点击的格子及顺序。
 3. **花田（Numberlink / 数连）** —— 每种颜色两朵花，用不相交的路径连起来。
 4. **接水管** —— 旋转管道，把入口的水引到出口，且不能漏水。
+5. **宝石** —— 推行 / 推列，把宝石挪到同色的底座上。
 
 ## 技术栈
 
@@ -40,6 +41,7 @@ Vue 3（`<script setup>`）+ vue-router（hash 模式）+ Pinia + Vite 7 + TypeS
 | `#/wow-talebound/lights` | 关灯 | wow |
 | `#/wow-talebound/flowers` | 花田 | wow |
 | `#/wow-talebound/pipes` | 接水管 | wow |
+| `#/wow-talebound/gems` | 宝石 | wow |
 | 其它 | 重定向到 `#/` | |
 
 `route.meta.theme` 决定主题；子路由不写时继承父路由。
@@ -61,7 +63,7 @@ src/styles/themes/wow.css    wow 配色表（wow / wow-talebound 共用）
 src/core/*.ts                纯求解逻辑（无框架依赖）
 src/stores/*.ts              每个玩法一个 Pinia store
 src/views/SiteHome.vue       站点首页
-src/views/wow-talebound/     模块：TaleboundLayout（页头+子导航）、TaleboundHome、四个谜题页
+src/views/wow-talebound/     模块：TaleboundLayout（页头+子导航）、TaleboundHome、五个谜题页
 src/components/*.vue         网格 / ASCII 面板等公共组件
 src/components/ui/*.vue      基础 UI 组件（按钮 / 数字输入 / 下拉 / 复选框）
 src/workers/                 flowers.worker.ts（花田长搜索跑在 Worker 里）
@@ -110,6 +112,17 @@ tests/*.test.ts              core 逻辑单测
 - 开口朝向棋盘外也判漏水，只有入口 / 出口方向除外。
 - 回溯用 undo 日志恢复 `need` / `water`，不复制整块棋盘。
 - 7×9 例子实测：48 ms / 20 万节点，水路 45 格，其余 18 格隐藏。
+
+## 宝石：求解器要点
+
+- 一次操作是「推一整行」或「推一整列」，该行 / 列**循环移动一格**（推出去的从另一端回来）。
+- 目标：每格宝石的颜色 = 该格底座的颜色。所以只有「宝石落在哪些格子上」重要，底座是固定的目标。
+- 状态 = 宝石在格子上的排列，用 BFS 求**最少步数**；状态数 = `(w*h)! / Π(各色数量!)`，小盘子上很小。
+- 宽度为 2 的行 / 高度为 2 的列，左右（上下）推是同一个排列，只生成一种，避免重复状态翻倍。
+- 先校验各色宝石数量与底座数量一致，不一致直接不给算。
+- 搜索有**状态上限 40 万 + 时间预算 3 秒**；超了就明说是「没算完」而不是「无解」。
+- 题面的 2×4 例子实测：7 步 / 2503 个状态 / 10 ms。
+- 界面把底座画成格子外圈、宝石画成中间圆点；求解后可以逐步回放，也能点步骤条跳转。
 
 ## 许可
 

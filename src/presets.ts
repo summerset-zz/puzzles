@@ -179,3 +179,38 @@ export function findPipePreset(id: string): PipePreset | null {
   }
   return null;
 }
+
+// ---------------------------------------------------------------------------
+// 宝石预设
+// base = 底座颜色，gems = 当前宝石颜色
+// G 绿 / W 白 / R 红 / B 蓝 / Y 黄 / P 紫 / O 橙 / C 青
+// ---------------------------------------------------------------------------
+
+export interface GemPreset {
+  id: string;
+  name: string;
+  base: string[];
+  gems: string[];
+}
+
+export const GEM_PRESETS: GemPreset[] = [
+  {
+    id: 'intro-2x4',
+    name: '2×4 入门（绿白红蓝）',
+    base: ['GWRB', 'GWRB'],
+    gems: ['BWGB', 'RWGR'],
+  },
+  {
+    id: 'tri-3x3',
+    name: '3×3 三色',
+    base: ['GWR', 'GWR', 'GWR'],
+    gems: ['WRG', 'RGW', 'GWR'],
+  },
+];
+
+export function findGemPreset(id: string): GemPreset | null {
+  for (let i = 0; i < GEM_PRESETS.length; i++) {
+    if (GEM_PRESETS[i].id === id) return GEM_PRESETS[i];
+  }
+  return null;
+}

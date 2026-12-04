@@ -6,7 +6,7 @@ import { createRouter, createWebHashHistory } from 'vue-router';
  *
  *   /                                  站点首页（模块列表）
  *   /wow-talebound                     魔兽世界：奇闻之境（模块首页）
- *   /wow-talebound/{pack,lights,flowers,pipes}
+ *   /wow-talebound/{pack,lights,flowers,pipes,gems}
  *
  * route.meta.theme 决定 <body> 挂哪个主题类，样式见 src/styles/themes/。
  * 子路由不写 theme 时继承父路由的 meta。
@@ -49,6 +49,11 @@ const router = createRouter({
           path: 'pipes',
           name: 'talebound-pipes',
           component: () => import('../views/wow-talebound/PipesView.vue'),
+        },
+        {
+          path: 'gems',
+          name: 'talebound-gems',
+          component: () => import('../views/wow-talebound/GemsView.vue'),
         },
       ],
     },
