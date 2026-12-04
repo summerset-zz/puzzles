@@ -1,6 +1,6 @@
 {
   "name": "warcraftwiki-puzzlesolver",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "private": true,
   "type": "module",
   "packageManager": "yarn@4.9.2",

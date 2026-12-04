@@ -19,12 +19,17 @@ describe('board', () => {
     if (!preset) return;
     const board = parseBoard(preset.rows);
 
-    // 左上角（0,0）不在场地内，中心（4,4）在
-    expect(board.cells[0]).toBe(0);
+    // 中心 4×4 在场地内
     expect(board.cells[4 * 8 + 4]).toBe(1);
-    // 上臂第一行：第 5-8 列
-    expect(board.cells[0 * 8 + 3]).toBe(0);
+    // 上臂 / 左臂 / 右臂 各占一格
     expect(board.cells[0 * 8 + 4]).toBe(1);
+    expect(board.cells[4 * 8 + 1]).toBe(1);
+    expect(board.cells[4 * 8 + 6]).toBe(1);
+    // 四个腋下的角不在场地内
+    expect(board.cells[1 * 8 + 1]).toBe(0);
+    expect(board.cells[1 * 8 + 6]).toBe(0);
+    expect(board.cells[6 * 8 + 1]).toBe(0);
+    expect(board.cells[6 * 8 + 6]).toBe(0);
   });
 
   it('ASCII 往返保持一致', () => {
