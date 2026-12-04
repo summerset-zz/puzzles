@@ -1,0 +1,585 @@
+/* warcraftwiki-puzzlesolver
+ * 暗色主题。所有选择器都带 .wwps 前缀，避免污染维基页面本身。
+ * 不使用 CSS 变量 / @layer，方便嵌进各种老旧皮肤。
+ */
+
+.wwps {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+  gap: 18px 28px;
+  padding: 18px;
+  border: 1px solid #30363d;
+  border-radius: 10px;
+  background: #0d1117;
+  color: #e6edf3;
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+}
+
+.wwps *,
+.wwps *::before,
+.wwps *::after {
+  box-sizing: border-box;
+}
+
+.wwps-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.wwps-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.wwps-toolbar-label {
+  font-size: 12px;
+  color: #8b949e;
+}
+
+.wwps-section-title {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #8b949e;
+  text-transform: uppercase;
+}
+
+/* ---- 按钮 / 输入 ---- */
+
+.wwps-btn {
+  appearance: none;
+  border: 1px solid #30363d;
+  background: #21262d;
+  color: #e6edf3;
+  border-radius: 6px;
+  padding: 5px 12px;
+  font: inherit;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.wwps-btn:hover:not(:disabled) {
+  background: #30363d;
+  border-color: #484f58;
+}
+
+.wwps-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.wwps-btn--primary {
+  background: #1f6feb;
+  border-color: #1f6feb;
+  color: #ffffff;
+}
+
+.wwps-btn--primary:hover:not(:disabled) {
+  background: #1a5fcc;
+}
+
+.wwps-select,
+.wwps-num {
+  font: inherit;
+  padding: 4px 8px;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  background: #0d1117;
+  color: #e6edf3;
+}
+
+.wwps-select {
+  max-width: 100%;
+}
+
+.wwps-num {
+  width: 68px;
+}
+
+/* ---- 场地网格 ---- */
+
+.wwps-grid {
+  display: grid;
+  gap: 2px;
+  width: max-content;
+  padding: 6px;
+  border-radius: 8px;
+  background: #161b22;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.wwps-grid--readonly {
+  cursor: default;
+}
+
+.wwps-cell {
+  border-radius: 3px;
+  border: 1px solid transparent;
+  background: transparent;
+}
+
+.wwps-cell--off {
+  border: 1px dashed #333a43;
+}
+
+.wwps-cell--on {
+  background: #30363d;
+  border: 1px solid #444c56;
+}
+
+.wwps-grid--readonly .wwps-cell--off {
+  border-color: transparent;
+}
+
+/* ---- 方块面板 ---- */
+
+.wwps-pieces {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wwps-piece-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.wwps-piece-row:hover {
+  background: #161b22;
+}
+
+.wwps-piece-preview {
+  display: grid;
+  gap: 1px;
+  width: max-content;
+}
+
+.wwps-piece-dot {
+  display: block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+}
+
+.wwps-piece-dot--on {
+  background: currentColor;
+}
+
+.wwps-piece-name {
+  min-width: 34px;
+  font-variant-numeric: tabular-nums;
+  color: #e6edf3;
+}
+
+/* ---- 状态 ---- */
+
+.wwps-status {
+  font-size: 13px;
+  color: #8b949e;
+  font-variant-numeric: tabular-nums;
+}
+
+.wwps-status--ok {
+  color: #3fb950;
+}
+
+.wwps-status--bad {
+  color: #f85149;
+}
+
+.wwps-issues {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: #f85149;
+}
+
+.wwps-issues li {
+  margin: 2px 0;
+}
+
+.wwps-issues li.wwps-issue--warn {
+  color: #d29922;
+}
+
+/* ---- ASCII 面板 ---- */
+
+.wwps-ascii {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wwps-ascii[hidden] {
+  display: none;
+}
+
+.wwps-ascii-area {
+  font: 13px/1.35 ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace;
+  width: 100%;
+  min-height: 150px;
+  padding: 8px 10px;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  resize: vertical;
+  white-space: pre;
+  overflow-x: auto;
+  color: #e6edf3;
+  background: #010409;
+}
+
+.wwps-ascii-area:focus {
+  outline: none;
+  border-color: #1f6feb;
+}
+
+.wwps-hint {
+  margin: 0;
+  font-size: 12px;
+  color: #6e7681;
+}
+
+/* ---- 操作与结果 ---- */
+
+.wwps-actions,
+.wwps-results-host {
+  grid-column: 1 / -1;
+}
+
+.wwps-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.wwps-results {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wwps-result-summary {
+  font-size: 13px;
+  color: #8b949e;
+  font-variant-numeric: tabular-nums;
+}
+
+.wwps-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wwps-nav-counter {
+  min-width: 64px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.wwps-result-preview {
+  width: max-content;
+  max-width: 100%;
+}
+
+/* 大尺寸场地（如 11×11）在窄屏下横向滚动，而不是把页面撑宽 */
+.wwps-editor-host {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+/* ---- 页签（多玩法的外壳） ---- */
+
+.wwps-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wwps-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.wwps-tab {
+  appearance: none;
+  border: 1px solid #30363d;
+  background: #161b22;
+  color: #8b949e;
+  border-radius: 999px;
+  padding: 5px 16px;
+  font: inherit;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.wwps-tab:hover {
+  background: #21262d;
+  color: #e6edf3;
+}
+
+.wwps-tab--active,
+.wwps-tab--active:hover {
+  background: #1f6feb;
+  border-color: #1f6feb;
+  color: #ffffff;
+}
+
+/* 不要给 .wwps-view 设 display，否则 [hidden] 会失效 */
+.wwps-view[hidden] {
+  display: none;
+}
+
+.wwps-btn--active,
+.wwps-btn--active:hover:not(:disabled) {
+  background: #1f6feb;
+  border-color: #1f6feb;
+  color: #ffffff;
+}
+
+/* ---- 关灯网格 ---- */
+
+.wwps-lightgrid {
+  display: grid;
+  gap: 3px;
+  width: max-content;
+  padding: 6px;
+  border-radius: 8px;
+  background: #161b22;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.wwps-lightgrid--editable {
+  cursor: pointer;
+}
+
+.wwps-light {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #e6edf3;
+}
+
+.wwps-light--wall {
+  border-color: #333a43;
+  border-style: dashed;
+  background: transparent;
+}
+
+.wwps-light--off {
+  background: #21262d;
+  border-color: #30363d;
+}
+
+.wwps-light--on {
+  background: #ffd644;
+  border-color: #efb71c;
+  color: #1f2328;
+  box-shadow: 0 0 0 1px rgba(239, 183, 28, 0.28);
+}
+
+.wwps-light--pressed {
+  box-shadow: inset 0 0 0 2px #e6edf3;
+}
+
+.wwps-press-mark {
+  pointer-events: none;
+}
+
+/* ---- 图例 ---- */
+
+.wwps-legend {
+  display: flex;
+  gap: 14px;
+  font-size: 12px;
+  color: #8b949e;
+}
+
+.wwps-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wwps-legend-dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.wwps-legend-dot--on {
+  background: #ffd644;
+  border: 1px solid #efb71c;
+}
+
+.wwps-legend-dot--off {
+  background: #21262d;
+  border: 1px solid #30363d;
+}
+
+/* ---- 花田 ---- */
+
+.wwps-flowergrid {
+  display: grid;
+  gap: 3px;
+  width: max-content;
+  padding: 6px;
+  border-radius: 8px;
+  background: #161b22;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.wwps-flowergrid--editable {
+  cursor: pointer;
+}
+
+.wwps-fcell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  border: 1px solid #30363d;
+  background: #0d1117;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.wwps-fcell--wall {
+  border-color: #333a43;
+  border-style: dashed;
+  background: transparent;
+}
+
+.wwps-fcell--flower {
+  color: #ffffff;
+}
+
+.wwps-palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.wwps-swatch {
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+
+.wwps-swatch--active {
+  border-color: #e6edf3;
+  box-shadow: 0 0 0 2px #0d1117 inset;
+}
+
+.wwps-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #e6edf3;
+  cursor: pointer;
+}
+
+.wwps-check input {
+  margin: 0;
+}
+
+/* ---- 接水管 ---- */
+
+.wwps-pipegrid {
+  display: grid;
+  gap: 3px;
+  width: max-content;
+  padding: 6px;
+  border-radius: 8px;
+  background: #161b22;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.wwps-pipegrid--editable {
+  cursor: pointer;
+}
+
+.wwps-pcell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  border: 1px solid #30363d;
+  background: #0d1117;
+  font: 24px/1 ui-monospace, SFMono-Regular, Consolas, monospace;
+  color: #c9d1d9;
+}
+
+.wwps-pcell--empty {
+  background: #0a0d12;
+  border-style: dashed;
+  border-color: #21262d;
+}
+
+.wwps-pcell--water {
+  background: #0d2a3a;
+  border-color: #1f6feb;
+  color: #79c0ff;
+  text-shadow: 0 0 8px rgba(88, 166, 255, 0.55);
+}
+
+.wwps-pcell--hidden {
+  border-color: transparent;
+  background: transparent;
+}
+
+.wwps-pmarkrow {
+  height: 16px;
+}
+
+.wwps-pmark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.wwps-pmark--entry {
+  color: #58a6ff;
+}
+
+.wwps-pmark--exit {
+  color: #3fb950;
+}
+
+@media (max-width: 640px) {
+  .wwps {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px;
+    gap: 14px;
+  }
+}

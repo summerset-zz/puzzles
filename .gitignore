@@ -1,0 +1,15 @@
+node_modules/
+dist/
+dist-preview/
+.tmp-*/
+*.log
+.DS_Store
+.vite/
+
+# yarn 4：只保留需要入库的子目录
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/sdks
+!.yarn/versions

@@ -1,0 +1,189 @@
+import { describe, expect, it } from 'vitest';
+import {
+  cloneFlowerState,
+  countFlowers,
+  flowersToRows,
+  hasFlowerError,
+  parseFlowerRows,
+  solveFlowers,
+  validateFlowerState,
+} from '../src/core/flowers';
+import type { FlowerSolution, FlowerState } from '../src/core/flowers';
+
+/** 7×7，三条路径刚好铺满：1 占上三行蛇形，2 是中间一行，3 占下三行蛇形。 */
+const SNAKE_ROWS = [
+  '1######',
+  '#######',
+  '######1',
+  '2#####2',
+  '######3',
+  '#######',
+  '3######',
+];
+
+/** 用户实测会把旧实现卡死的 11×11 谜题（7 种颜色，缺 8 号）。 */
+const HARD_ROWS = [
+  '###########',
+  '#41########',
+  '2##########',
+  '#######74##',
+  '###########',
+  '##2######5#',
+  '########69#',
+  '#####9#####',
+  '###5#####6#',
+  '###########',
+  '7#########1',
+];
+
+function endpointsOf(state: FlowerState): number[][] {
+  const total = state.board.w * state.board.h;
+  const ends: number[][] = [];
+  for (let i = 0; i < total; i++) {
+    if (!state.board.cells[i]) continue;
+    const color = state.colors[i];
+    if (color < 0) continue;
+    while (ends.length <= color) ends.push([]);
+    ends[color].push(i);
+  }
+  return ends;
+}
+
+function checkSolution(state: FlowerState, solution: FlowerSolution): void {
+  const w = state.board.w;
+  const total = state.board.w * state.board.h;
+  const ends = endpointsOf(state);
+  const used = new Int8Array(total);
+  for (let i = 0; i < total; i++) used[i] = -1;
+
+  expect(solution.paths.length).toBe(ends.length);
+
+  for (let k = 0; k < solution.paths.length; k++) {
+    const path = solution.paths[k];
+    const start = path[0];
+    const end = path[path.length - 1];
+    const a = ends[k][0];
+    const b = ends[k][1];
+    const forwards = start === a && end === b;
+    const backwards = start === b && end === a;
+    expect(forwards || backwards, 'path ' + k + ' must join its own endpoints').toBe(true);
+
+    for (let i = 0; i < path.length; i++) {
+      const cell = path[i];
+      expect(state.board.cells[cell], 'path must stay on the board').toBe(1);
+      expect(used[cell], 'paths must not share cells').toBe(-1);
+      used[cell] = k;
+
+      if (i > 0) {
+        const prev = path[i - 1];
+        const dx = Math.abs((prev % w) - (cell % w));
+        const dy = Math.abs(Math.floor(prev / w) - Math.floor(cell / w));
+        expect(dx + dy, 'path must be 4-connected').toBe(1);
+      }
+    }
+  }
+}
+
+describe('flowers: parse', () => {
+  it('解析颜色与场地', () => {
+    const state = parseFlowerRows(['1#2', '##1']);
+    expect(state.board.playable).toBe(6);
+    expect(countFlowers(state)).toEqual([2, 1]);
+  });
+
+  it('ASCII 往返一致', () => {
+    const state = parseFlowerRows(SNAKE_ROWS);
+    expect(flowersToRows(state)).toEqual(SNAKE_ROWS);
+  });
+
+  it('字母也能当颜色', () => {
+    const state = parseFlowerRows(['a#b', '#ab']);
+    expect(countFlowers(state)).toEqual([2, 2]);
+  });
+});
+
+describe('flowers: validate', () => {
+  it('三种颜色各两朵通过校验', () => {
+    const state = parseFlowerRows(SNAKE_ROWS);
+    expect(hasFlowerError(validateFlowerState(state))).toBe(false);
+  });
+
+  it('数量不对报错', () => {
+    const state = parseFlowerRows(['1#1', '1##']);
+    const issues = validateFlowerState(state);
+    expect(hasFlowerError(issues)).toBe(true);
+    expect(issues[0].code).toBe('flower-count');
+  });
+
+  it('没有花报错', () => {
+    const state = parseFlowerRows(['###', '###']);
+    const issues = validateFlowerState(state);
+    expect(hasFlowerError(issues)).toBe(true);
+    expect(issues[0].code).toBe('no-flowers');
+  });
+});
+
+describe('flowers: solve', () => {
+  it('蛇形 7×7 有解且路径合法', () => {
+    const state = parseFlowerRows(SNAKE_ROWS);
+    const result = solveFlowers(state, { limit: 1 });
+
+    expect(result.solutions.length).toBe(1);
+    expect(result.aborted).toBe(false);
+    expect(result.elapsedMs).toBeLessThan(5000);
+    checkSolution(state, result.solutions[0]);
+  });
+
+  it('要求填满时，解会覆盖所有空格', () => {
+    const state = parseFlowerRows(SNAKE_ROWS);
+    const result = solveFlowers(state, { limit: 1, fillAll: true });
+
+    expect(result.solutions.length).toBe(1);
+    checkSolution(state, result.solutions[0]);
+
+    const solution = result.solutions[0];
+    const covered = new Int8Array(state.board.w * state.board.h);
+    for (let k = 0; k < solution.paths.length; k++) {
+      for (let i = 0; i < solution.paths[k].length; i++) covered[solution.paths[k][i]] = 1;
+    }
+    for (let i = 0; i < covered.length; i++) {
+      if (state.board.cells[i]) expect(covered[i]).toBe(1);
+    }
+  });
+
+  it('clone 不影响原状态', () => {
+    const state = parseFlowerRows(SNAKE_ROWS);
+    const copy = cloneFlowerState(state);
+    copy.colors[0] = -1;
+    expect(state.colors[0]).toBe(0);
+  });
+
+  it('颜色编号可以不连续（只用 3 号色）', () => {
+    const state = parseFlowerRows(['3##3', '####']);
+    expect(hasFlowerError(validateFlowerState(state))).toBe(false);
+
+    const result = solveFlowers(state, { limit: 1 });
+    expect(result.solutions.length).toBe(1);
+
+    const paths = result.solutions[0].paths;
+    expect(paths.length).toBe(3);
+    expect(paths[0].length).toBe(0);
+    expect(paths[1].length).toBe(0);
+    expect(paths[2].length).toBeGreaterThan(0);
+    expect(paths[2][0]).toBe(0);
+    expect(paths[2][paths[2].length - 1]).toBe(3);
+  });
+
+  it('11×11 复杂谜题必须在时间预算内返回，不能卡死', () => {
+    const state = parseFlowerRows(HARD_ROWS);
+    expect(hasFlowerError(validateFlowerState(state))).toBe(false);
+
+    const started = Date.now();
+    const result = solveFlowers(state, { limit: 1, timeLimitMs: 1200 });
+    const elapsed = Date.now() - started;
+
+    expect(elapsed).toBeLessThan(3000);
+    expect(result.aborted || result.solutions.length > 0).toBe(true);
+    expect(result.nodes).toBeGreaterThan(0);
+  });
+});
