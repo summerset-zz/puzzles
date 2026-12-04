@@ -898,6 +898,91 @@ a {
   box-shadow: 0 0 10px -3px var(--gem-fill), inset 0 -2px 4px rgba(0, 0, 0, 0.35);
 }
 
+/* ---- 反光镜 ---- */
+
+.wwps-mgrid {
+  display: grid;
+  gap: 3px;
+  width: max-content;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--pz-panel-2);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.wwps-mgrid--editable {
+  cursor: pointer;
+}
+
+.wwps-mcell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  border: 1px solid var(--pz-border);
+  background: var(--pz-panel);
+  line-height: 1;
+}
+
+.wwps-mcell--wall {
+  background: var(--pz-panel-deep);
+  border-color: var(--pz-border-strong);
+}
+
+.wwps-mwall {
+  width: 100%;
+  height: 100%;
+  border-radius: 3px;
+  background: repeating-linear-gradient(
+    45deg,
+    color-mix(in srgb, var(--pz-border) 75%, transparent) 0 3px,
+    transparent 3px 8px
+  );
+}
+
+.wwps-mcell--mirror {
+  color: var(--pz-lens);
+  border-color: var(--pz-lens-border);
+  background: color-mix(in srgb, var(--pz-lens) 12%, var(--pz-panel));
+}
+
+/* 光没经过的镜子淡化掉 */
+.wwps-mcell--dim {
+  opacity: 0.28;
+}
+
+.wwps-mglyph {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace;
+  font-weight: 600;
+  transform: translateY(-1px);
+}
+
+.wwps-mcell--beam {
+  background: var(--pz-beam-bg);
+  border-color: var(--pz-beam);
+  box-shadow: 0 0 10px -2px var(--pz-beam);
+}
+
+/* 被光打到的镜子：带一点光晕，但仍然能看出是镜面 */
+.wwps-mcell--mirror.wwps-mcell--beam {
+  color: var(--pz-text-title);
+  background: color-mix(in srgb, var(--pz-beam) 16%, var(--pz-panel));
+  border-color: var(--pz-beam);
+  box-shadow: 0 0 12px -2px var(--pz-beam);
+}
+
+.wwps-mcell--entry {
+  outline: 2px solid var(--pz-water-border);
+  outline-offset: -2px;
+}
+
+.wwps-mcell--exit {
+  outline: 2px solid var(--pz-ok);
+  outline-offset: -2px;
+}
+
 /* ---- 步骤列表 ---- */
 
 .wwps-steps {

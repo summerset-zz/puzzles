@@ -61,4 +61,10 @@
   --pz-gem-purple: #8f61c9;
   --pz-gem-orange: #d9772f;
   --pz-gem-cyan: #33a8a8;
+
+  /* 反光镜：镜面与光束 */
+  --pz-lens: #cfe0ef;
+  --pz-lens-border: #8ba6bf;
+  --pz-beam: #ffcc4d;
+  --pz-beam-bg: #3a2a10;
 }

@@ -1,5 +1,6 @@
 import { createPieceCounts } from './core/geometry';
 import type { PieceCounts } from './core/geometry';
+import type { Side } from './core/mirrors';
 
 export interface Preset {
   id: string;
@@ -211,6 +212,50 @@ export const GEM_PRESETS: GemPreset[] = [
 export function findGemPreset(id: string): GemPreset | null {
   for (let i = 0; i < GEM_PRESETS.length; i++) {
     if (GEM_PRESETS[i].id === id) return GEM_PRESETS[i];
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// 反光镜预设
+// `M` 镜子 / `W` 墙 / `-` 空白
+// entryIndex / exitIndex 从 0 开始：上下边是列号，左右边是行号
+// ---------------------------------------------------------------------------
+
+export interface MirrorPreset {
+  id: string;
+  name: string;
+  rows: string[];
+  entrySide: Side;
+  entryIndex: number;
+  exitSide: Side;
+  exitIndex: number;
+}
+
+export const MIRROR_PRESETS: MirrorPreset[] = [
+  {
+    id: 'classic-7x7',
+    name: '7×7 经典（底边倒数第三格 → 顶边第二格）',
+    rows: ['MMW-M-M', 'M-----M', '---MM--', 'WW--W-W', '----M-M', 'MM-M---', 'M-M--MM'],
+    entrySide: 'bottom',
+    entryIndex: 4,
+    exitSide: 'top',
+    exitIndex: 1,
+  },
+  {
+    id: 'simple-6x5',
+    name: '6×5 入门（两面镜子）',
+    rows: ['------', '------', 'M-M---', '------', '------'],
+    entrySide: 'bottom',
+    entryIndex: 0,
+    exitSide: 'top',
+    exitIndex: 2,
+  },
+];
+
+export function findMirrorPreset(id: string): MirrorPreset | null {
+  for (let i = 0; i < MIRROR_PRESETS.length; i++) {
+    if (MIRROR_PRESETS[i].id === id) return MIRROR_PRESETS[i];
   }
   return null;
 }
