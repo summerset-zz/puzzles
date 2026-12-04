@@ -127,6 +127,15 @@ tests/*.test.ts              core 逻辑单测
 - 题面的 2×4 例子实测：7 步 / 2503 个状态 / 10 ms。
 - 界面把底座画成格子外圈、宝石画成中间圆点；求解后可以逐步回放，也能点步骤条跳转。
 
+## 页脚
+
+`App.vue` 底部固定一段页脚：
+
+- **版本号** 直接读 `package.json` 的 `version`（`import pkg from '../package.json'`），改版本号页脚自动跟着变。
+- **作者** `summerset-zz`（链到 GitHub），**co-author** `deepseek in github copilot`。
+- **捐赠二维码**：`src/assets/buymecoffee-wx.png`，点「请我喝杯咖啡」用原生 `<dialog>` + `showModal()` 弹出。
+  支持 Esc（`cancel` 事件）、点遮罩、点「关闭」三种关法，点内容不关。
+
 ## 许可
 
 MIT
