@@ -8,6 +8,10 @@ import { FLOWER_COLORS } from '../../palette';
 import { hasFlowerError, validateFlowerState } from '../../core/flowers';
 import FlowerGrid from '../../components/FlowerGrid.vue';
 import AsciiPanel from '../../components/AsciiPanel.vue';
+import BaseButton from '../../components/ui/BaseButton.vue';
+import BaseCheckbox from '../../components/ui/BaseCheckbox.vue';
+import BaseInput from '../../components/ui/BaseInput.vue';
+import BaseSelect from '../../components/ui/BaseSelect.vue';
 
 const store = useFlowersStore();
 const { state, presetId, mode, activeColor, fillAll, result, busy, totalFlowers, colorCount } = storeToRefs(store);
@@ -50,18 +54,39 @@ const summary = computed(function () {
   return res.aborted ? text + '（达到搜索预算，不保证最短）' : text;
 });
 
-function onPreset(event: Event): void {
-  const value = (event.target as HTMLSelectElement).value;
-  if (value) store.applyPreset(value);
-}
+const presetOptions = computed(function () {
+  return FLOWER_PRESETS.map(function (preset) {
+    return { value: preset.id, label: preset.name };
+  });
+});
 
-function onSize(event: Event, which: 'w' | 'h'): void {
-  const raw = parseInt((event.target as HTMLInputElement).value, 10) || 1;
-  const clamped = Math.max(1, Math.min(20, raw));
-  const w = which === 'w' ? clamped : state.value.board.w;
-  const h = which === 'h' ? clamped : state.value.board.h;
-  store.setSize(w, h);
-}
+const presetModel = computed({
+  get: function () {
+    return presetId.value;
+  },
+  set: function (id: string) {
+    if (id) store.applyPreset(id);
+    else presetId.value = '';
+  },
+});
+
+const boardW = computed({
+  get: function () {
+    return state.value.board.w;
+  },
+  set: function (value: number) {
+    store.setSize(value, state.value.board.h);
+  },
+});
+
+const boardH = computed({
+  get: function () {
+    return state.value.board.h;
+  },
+  set: function (value: number) {
+    store.setSize(state.value.board.w, value);
+  },
+});
 
 function onCell(index: number): void {
   store.toggleCell(index);
@@ -74,62 +99,26 @@ function setMode(next: FlowersMode): void {
 function loadRows(list: string[]): void {
   store.importRows(list);
 }
-
-function onFillAll(event: Event): void {
-  fillAll.value = (event.target as HTMLInputElement).checked;
-}
 </script>
-
 <template>
   <div class="wwps">
     <div class="wwps-col wwps-col--left">
       <div class="wwps-toolbar">
         <span class="wwps-toolbar-label">预设</span>
-        <select class="wwps-select" :value="presetId" @change="onPreset">
-          <option value="">自定义</option>
-          <option v-for="preset in FLOWER_PRESETS" :key="preset.id" :value="preset.id">{{ preset.name }}</option>
-        </select>
+        <BaseSelect v-model="presetModel" :options="presetOptions" placeholder="自定义" />
         <span class="wwps-toolbar-label">尺寸</span>
-        <input
-          class="wwps-num"
-          type="number"
-          min="1"
-          max="20"
-          :value="state.board.w"
-          @change="onSize($event, 'w')"
-        />
+        <BaseInput v-model="boardW" :min="1" :max="20" />
         <span class="wwps-toolbar-label">×</span>
-        <input
-          class="wwps-num"
-          type="number"
-          min="1"
-          max="20"
-          :value="state.board.h"
-          @change="onSize($event, 'h')"
-        />
+        <BaseInput v-model="boardH" :min="1" :max="20" />
       </div>
 
       <div class="wwps-toolbar">
-        <button
-          class="wwps-btn"
-          :class="{ 'wwps-btn--active': mode === 'shape' }"
-          type="button"
-          @click="setMode('shape')"
-        >
-          画场地
-        </button>
-        <button
-          class="wwps-btn"
-          :class="{ 'wwps-btn--active': mode === 'flower' }"
-          type="button"
-          @click="setMode('flower')"
-        >
-          放花
-        </button>
-        <button class="wwps-btn" type="button" @click="store.clearFlowers()">清空花</button>
-        <button class="wwps-btn" type="button" @click="store.clearBoard()">清空场地</button>
-        <button class="wwps-btn" type="button" @click="store.fillBoard()">填满场地</button>
-        <button class="wwps-btn" type="button" @click="showAscii = !showAscii">ASCII</button>
+        <BaseButton :variant="mode === 'shape' ? 'active' : 'default'" @click="setMode('shape')">画场地</BaseButton>
+        <BaseButton :variant="mode === 'flower' ? 'active' : 'default'" @click="setMode('flower')">放花</BaseButton>
+        <BaseButton @click="store.clearFlowers()">清空花</BaseButton>
+        <BaseButton @click="store.clearBoard()">清空场地</BaseButton>
+        <BaseButton @click="store.fillBoard()">填满场地</BaseButton>
+        <BaseButton @click="showAscii = !showAscii">ASCII</BaseButton>
       </div>
 
       <div class="wwps-palette">
@@ -171,22 +160,14 @@ function onFillAll(event: Event): void {
           {{ issue.message }}
         </li>
       </ul>
-      <label class="wwps-check">
-        <input type="checkbox" :checked="fillAll" @change="onFillAll" />
-        <span>必须填满所有空格（经典 Numberlink）</span>
-      </label>
+      <BaseCheckbox v-model="fillAll">必须填满所有空格（经典 Numberlink）</BaseCheckbox>
       <p class="wwps-hint">
         {{ mode === 'shape' ? '画场地：点击格子把它加入 / 移出场地。' : '放花：先选颜色，再点格子放花；点已有花会移除。' }}
       </p>
       <div class="wwps-actions">
-        <button
-          class="wwps-btn wwps-btn--primary"
-          type="button"
-          :disabled="invalid || busy"
-          @click="store.runSolve()"
-        >
+        <BaseButton variant="primary" :disabled="invalid || busy" @click="store.runSolve()">
           {{ busy ? '求解中…' : '求解' }}
-        </button>
+        </BaseButton>
       </div>
     </div>
 

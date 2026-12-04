@@ -63,6 +63,7 @@ src/stores/*.ts              每个玩法一个 Pinia store
 src/views/SiteHome.vue       站点首页
 src/views/wow-talebound/     模块：TaleboundLayout（页头+子导航）、TaleboundHome、四个谜题页
 src/components/*.vue         网格 / ASCII 面板等公共组件
+src/components/ui/*.vue      基础 UI 组件（按钮 / 数字输入 / 下拉 / 复选框）
 src/workers/                 flowers.worker.ts（花田长搜索跑在 Worker 里）
 src/router/index.ts          hash 路由 + meta.theme
 src/styles/                  base.css + themes/

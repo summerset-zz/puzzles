@@ -5,6 +5,9 @@ import { usePipesStore } from '../../stores/pipes';
 import { PIPE_PRESETS } from '../../presets';
 import PipesGrid from '../../components/PipesGrid.vue';
 import AsciiPanel from '../../components/AsciiPanel.vue';
+import BaseButton from '../../components/ui/BaseButton.vue';
+import BaseInput from '../../components/ui/BaseInput.vue';
+import BaseSelect from '../../components/ui/BaseSelect.vue';
 
 const store = usePipesStore();
 const { state, presetId, result, pipeCount } = storeToRefs(store);
@@ -39,26 +42,57 @@ const summary = computed(function () {
   );
 });
 
-function onPreset(event: Event): void {
-  const value = (event.target as HTMLSelectElement).value;
-  if (value) store.applyPreset(value);
-}
+const presetOptions = computed(function () {
+  return PIPE_PRESETS.map(function (preset) {
+    return { value: preset.id, label: preset.name };
+  });
+});
 
-function onSize(event: Event, which: 'w' | 'h'): void {
-  const raw = parseInt((event.target as HTMLInputElement).value, 10) || 1;
-  const clamped = Math.max(1, Math.min(30, raw));
-  const w = which === 'w' ? clamped : state.value.w;
-  const h = which === 'h' ? clamped : state.value.h;
-  store.setSize(w, h);
-}
+const presetModel = computed({
+  get: function () {
+    return presetId.value;
+  },
+  set: function (id: string) {
+    if (id) store.applyPreset(id);
+    else presetId.value = '';
+  },
+});
 
-function onEntry(event: Event, which: 'entry' | 'exit'): void {
-  const raw = (parseInt((event.target as HTMLInputElement).value, 10) || 1) - 1;
-  const clamped = Math.max(0, Math.min(state.value.w - 1, raw));
-  const entry = which === 'entry' ? clamped : state.value.entryCol;
-  const exit = which === 'exit' ? clamped : state.value.exitCol;
-  store.setEntry(entry, exit);
-}
+const sizeW = computed({
+  get: function () {
+    return state.value.w;
+  },
+  set: function (value: number) {
+    store.setSize(value, state.value.h);
+  },
+});
+
+const sizeH = computed({
+  get: function () {
+    return state.value.h;
+  },
+  set: function (value: number) {
+    store.setSize(state.value.w, value);
+  },
+});
+
+const entryModel = computed({
+  get: function () {
+    return state.value.entryCol + 1;
+  },
+  set: function (value: number) {
+    store.setEntry(value - 1, state.value.exitCol);
+  },
+});
+
+const exitModel = computed({
+  get: function () {
+    return state.value.exitCol + 1;
+  },
+  set: function (value: number) {
+    store.setEntry(state.value.entryCol, value - 1);
+  },
+});
 
 function onCell(index: number): void {
   store.cycleCell(index);
@@ -74,38 +108,21 @@ function loadRows(list: string[]): void {
     <div class="wwps-col wwps-col--left">
       <div class="wwps-toolbar">
         <span class="wwps-toolbar-label">预设</span>
-        <select class="wwps-select" :value="presetId" @change="onPreset">
-          <option value="">自定义</option>
-          <option v-for="preset in PIPE_PRESETS" :key="preset.id" :value="preset.id">{{ preset.name }}</option>
-        </select>
+        <BaseSelect v-model="presetModel" :options="presetOptions" placeholder="自定义" />
         <span class="wwps-toolbar-label">尺寸</span>
-        <input class="wwps-num" type="number" min="1" max="30" :value="state.w" @change="onSize($event, 'w')" />
+        <BaseInput v-model="sizeW" :min="1" :max="30" />
         <span class="wwps-toolbar-label">×</span>
-        <input class="wwps-num" type="number" min="1" max="30" :value="state.h" @change="onSize($event, 'h')" />
+        <BaseInput v-model="sizeH" :min="1" :max="30" />
         <span class="wwps-toolbar-label">入口列</span>
-        <input
-          class="wwps-num"
-          type="number"
-          min="1"
-          :max="state.w"
-          :value="state.entryCol + 1"
-          @change="onEntry($event, 'entry')"
-        />
+        <BaseInput v-model="entryModel" :min="1" :max="state.w" />
         <span class="wwps-toolbar-label">出口列</span>
-        <input
-          class="wwps-num"
-          type="number"
-          min="1"
-          :max="state.w"
-          :value="state.exitCol + 1"
-          @change="onEntry($event, 'exit')"
-        />
+        <BaseInput v-model="exitModel" :min="1" :max="state.w" />
       </div>
 
       <div class="wwps-toolbar">
         <span class="wwps-toolbar-label">点格子：直线 → 拐角 → T → 十字 → 空白</span>
-        <button class="wwps-btn" type="button" @click="store.clearBoard()">清空</button>
-        <button class="wwps-btn" type="button" @click="showAscii = !showAscii">ASCII</button>
+        <BaseButton @click="store.clearBoard()">清空</BaseButton>
+        <BaseButton @click="showAscii = !showAscii">ASCII</BaseButton>
       </div>
 
       <div class="wwps-editor-host">
@@ -130,14 +147,7 @@ function loadRows(list: string[]): void {
         水从底边入口进入、从顶边出口离开；被水淹到的管道，所有开口都必须封住，不能漏水。
       </p>
       <div class="wwps-actions">
-        <button
-          class="wwps-btn wwps-btn--primary"
-          type="button"
-          :disabled="pipeCount === 0"
-          @click="store.runSolve()"
-        >
-          求解
-        </button>
+        <BaseButton variant="primary" :disabled="pipeCount === 0" @click="store.runSolve()">求解</BaseButton>
       </div>
     </div>
 

@@ -9,6 +9,9 @@ import type { PieceKind } from '../../core/geometry';
 import { boardToRows } from '../../core/board';
 import PackBoard from '../../components/PackBoard.vue';
 import AsciiPanel from '../../components/AsciiPanel.vue';
+import BaseButton from '../../components/ui/BaseButton.vue';
+import BaseInput from '../../components/ui/BaseInput.vue';
+import BaseSelect from '../../components/ui/BaseSelect.vue';
 
 const store = usePackStore();
 const { board, counts, presetId, solutions, stats, issues, invalid, cells, pieces } = storeToRefs(store);
@@ -62,18 +65,39 @@ const resultColors = computed(function () {
   return colors;
 });
 
-function onPreset(event: Event): void {
-  const value = (event.target as HTMLSelectElement).value;
-  if (value) store.applyPreset(value);
-}
+const presetOptions = computed(function () {
+  return PRESETS.map(function (preset) {
+    return { value: preset.id, label: preset.name };
+  });
+});
 
-function onSize(event: Event, which: 'w' | 'h'): void {
-  const raw = parseInt((event.target as HTMLInputElement).value, 10) || 1;
-  const clamped = Math.max(1, Math.min(40, raw));
-  const w = which === 'w' ? clamped : board.value.w;
-  const h = which === 'h' ? clamped : board.value.h;
-  store.setSize(w, h);
-}
+const presetModel = computed({
+  get: function () {
+    return presetId.value;
+  },
+  set: function (id: string) {
+    if (id) store.applyPreset(id);
+    else presetId.value = '';
+  },
+});
+
+const boardW = computed({
+  get: function () {
+    return board.value.w;
+  },
+  set: function (value: number) {
+    store.setSize(value, board.value.h);
+  },
+});
+
+const boardH = computed({
+  get: function () {
+    return board.value.h;
+  },
+  set: function (value: number) {
+    store.setSize(board.value.w, value);
+  },
+});
 
 function onCount(kind: PieceKind, event: Event): void {
   store.setCount(kind, parseInt((event.target as HTMLInputElement).value, 10) || 0);
@@ -93,17 +117,14 @@ function loadRows(list: string[]): void {
     <div class="wwps-col wwps-col--left">
       <div class="wwps-toolbar">
         <span class="wwps-toolbar-label">预设</span>
-        <select class="wwps-select" :value="presetId" @change="onPreset">
-          <option value="">自定义</option>
-          <option v-for="preset in PRESETS" :key="preset.id" :value="preset.id">{{ preset.name }}</option>
-        </select>
+        <BaseSelect v-model="presetModel" :options="presetOptions" placeholder="自定义" />
         <span class="wwps-toolbar-label">尺寸</span>
-        <input class="wwps-num" type="number" min="1" max="40" :value="board.w" @change="onSize($event, 'w')" />
+        <BaseInput v-model="boardW" :min="1" :max="40" />
         <span class="wwps-toolbar-label">×</span>
-        <input class="wwps-num" type="number" min="1" max="40" :value="board.h" @change="onSize($event, 'h')" />
-        <button class="wwps-btn" type="button" @click="store.clearBoard()">清空</button>
-        <button class="wwps-btn" type="button" @click="store.fillBoard()">全满</button>
-        <button class="wwps-btn" type="button" @click="showAscii = !showAscii">ASCII</button>
+        <BaseInput v-model="boardH" :min="1" :max="40" />
+        <BaseButton @click="store.clearBoard()">清空</BaseButton>
+        <BaseButton @click="store.fillBoard()">全满</BaseButton>
+        <BaseButton @click="showAscii = !showAscii">ASCII</BaseButton>
       </div>
 
       <div class="wwps-editor-host">
@@ -163,10 +184,8 @@ function loadRows(list: string[]): void {
     </div>
 
     <div class="wwps-actions">
-      <button class="wwps-btn wwps-btn--primary" type="button" :disabled="invalid" @click="store.runSolve(1)">
-        求解
-      </button>
-      <button class="wwps-btn" type="button" :disabled="invalid" @click="store.runSolve(0)">查找全部解</button>
+      <BaseButton variant="primary" :disabled="invalid" @click="store.runSolve(1)">求解</BaseButton>
+      <BaseButton :disabled="invalid" @click="store.runSolve(0)">查找全部解</BaseButton>
     </div>
 
     <div v-if="solutions.length && stats" class="wwps-results">
@@ -174,18 +193,9 @@ function loadRows(list: string[]): void {
         找到 {{ solutions.length }} 个解 · 搜索 {{ stats.nodes }} 个节点 · 用时 {{ stats.elapsedMs }} ms
       </div>
       <div class="wwps-nav">
-        <button class="wwps-btn" type="button" :disabled="resultIndex <= 0" @click="resultIndex--">
-          ‹ 上一个
-        </button>
+        <BaseButton :disabled="resultIndex <= 0" @click="resultIndex--">‹ 上一个</BaseButton>
         <span class="wwps-nav-counter">{{ resultIndex + 1 }} / {{ solutions.length }}</span>
-        <button
-          class="wwps-btn"
-          type="button"
-          :disabled="resultIndex >= solutions.length - 1"
-          @click="resultIndex++"
-        >
-          下一个 ›
-        </button>
+        <BaseButton :disabled="resultIndex >= solutions.length - 1" @click="resultIndex++">下一个 ›</BaseButton>
       </div>
       <div class="wwps-result-preview">
         <PackBoard :board="board" :colors="resultColors" :editable="false" />
