@@ -23,14 +23,11 @@ export interface GemColorInfo {
 }
 
 export const GEM_COLORS: GemColorInfo[] = [
-  { key: 'green', label: '绿', letter: 'G', css: 'var(--pz-gem-green, #46a35b)' },
-  { key: 'white', label: '白', letter: 'W', css: 'var(--pz-gem-white, #e6e1d3)' },
-  { key: 'red', label: '红', letter: 'R', css: 'var(--pz-gem-red, #d1443a)' },
-  { key: 'blue', label: '蓝', letter: 'B', css: 'var(--pz-gem-blue, #3d7fd1)' },
-  { key: 'yellow', label: '黄', letter: 'Y', css: 'var(--pz-gem-yellow, #e0b03a)' },
-  { key: 'purple', label: '紫', letter: 'P', css: 'var(--pz-gem-purple, #8a5bc4)' },
-  { key: 'orange', label: '橙', letter: 'O', css: 'var(--pz-gem-orange, #d9772f)' },
-  { key: 'cyan', label: '青', letter: 'C', css: 'var(--pz-gem-cyan, #2fa6a6)' },
+  { key: 'red', label: '红', letter: 'R', css: '#e05252' },
+  { key: 'yellow', label: '黄', letter: 'Y', css: '#fbbf24' },
+  { key: 'green', label: '绿', letter: 'G', css: '#52b788' },
+  { key: 'blue', label: '蓝', letter: 'B', css: '#38bdf8' },
+  { key: 'purple', label: '紫', letter: 'P', css: '#a78bfa' },
 ];
 
 export function colorLabel(index: number): string {
@@ -272,7 +269,7 @@ function encodeCells(cells: Uint8Array): string {
   return out;
 }
 
-/** 生成该棋盘的合法推法（跳过无意义的：1 宽的行只有一种转法）。 */
+/** 生成该棋盘的合法推法。纵向只有「向上」，因为游戏里不存在向下推。 */
 export function gemMoves(w: number, h: number): GemMove[] {
   const moves: GemMove[] = [];
   if (w > 1) {
@@ -282,10 +279,7 @@ export function gemMoves(w: number, h: number): GemMove[] {
     }
   }
   if (h > 1) {
-    for (let c = 0; c < w; c++) {
-      moves.push({ axis: 'col', index: c, dir: 1 });
-      if (h > 2) moves.push({ axis: 'col', index: c, dir: -1 });
-    }
+    for (let c = 0; c < w; c++) moves.push({ axis: 'col', index: c, dir: -1 });
   }
   return moves;
 }

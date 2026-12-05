@@ -54,16 +54,6 @@
   --pz-pipe-casing: #5b6672;
   --pz-pipe-core: #161b1f;
 
-  /* 宝石：底座边框 / 宝石圆点共用同一套色板 */
-  --pz-gem-green: #4ea865;
-  --pz-gem-white: #e8e3d5;
-  --pz-gem-red: #d6483c;
-  --pz-gem-blue: #4a86d8;
-  --pz-gem-yellow: #e0b03a;
-  --pz-gem-purple: #8f61c9;
-  --pz-gem-orange: #d9772f;
-  --pz-gem-cyan: #33a8a8;
-
   /* 反光镜：镜面与光束 */
   --pz-lens: #cfe0ef;
   --pz-lens-border: #8ba6bf;

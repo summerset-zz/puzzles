@@ -18,7 +18,7 @@ export type GemEditMode = 'gem' | 'base';
 export const useGemsStore = defineStore('gems', () => {
   const state = ref<GemState>(parseGemRows(GEM_PRESETS[0].base, GEM_PRESETS[0].gems));
   const presetId = ref(GEM_PRESETS[0].id);
-  /** 现在点格子是在画宝石还是在画底座。 */
+  /** 现在点格子是在刷宝石还是刷底座。 */
   const editMode = ref<GemEditMode>('gem');
   const paintColor = ref(0);
   const result = ref<GemSolveResult | null>(null);
@@ -52,6 +52,14 @@ export const useGemsStore = defineStore('gems', () => {
     const index = step.value < 0 ? 0 : step.value > list.length - 1 ? list.length - 1 : step.value;
     return list[index];
   });
+  /** 刚刚执行的那一步，用来高亮箭头与整行 / 整列。 */
+  const activeMove = computed(function () {
+    return step.value > 0 ? moves.value[step.value - 1] : null;
+  });
+  /** 有解之后锁定编辑。 */
+  const locked = computed(function () {
+    return result.value !== null && result.value.solution !== null;
+  });
 
   function clearResult(): void {
     result.value = null;
@@ -59,6 +67,7 @@ export const useGemsStore = defineStore('gems', () => {
   }
 
   function paintCell(index: number): void {
+    if (locked.value) return;
     if (index < 0 || index >= state.value.gems.length) return;
     const next = cloneGemState(state.value);
     if (editMode.value === 'base') next.base[index] = paintColor.value;
@@ -68,21 +77,22 @@ export const useGemsStore = defineStore('gems', () => {
     clearResult();
   }
 
-  function setEditMode(mode: GemEditMode): void {
+  /** 点色板：同时决定「刷宝石 / 刷底座」和颜色。 */
+  function pickColor(mode: GemEditMode, color: number): void {
+    if (locked.value) return;
     editMode.value = mode;
-  }
-
-  function setPaintColor(color: number): void {
     paintColor.value = color;
   }
 
   function setSize(w: number, h: number): void {
+    if (locked.value) return;
     state.value = resizeGemState(state.value, w, h);
     presetId.value = '';
     clearResult();
   }
 
   function applyPreset(id: string): void {
+    if (locked.value) return;
     const picked = findGemPreset(id);
     if (!picked) return;
     state.value = parseGemRows(picked.base, picked.gems);
@@ -91,12 +101,14 @@ export const useGemsStore = defineStore('gems', () => {
   }
 
   function importBase(rows: string[]): void {
+    if (locked.value) return;
     state.value = parseGemRows(rows, gemsToRows(state.value));
     presetId.value = '';
     clearResult();
   }
 
   function importGems(rows: string[]): void {
+    if (locked.value) return;
     state.value = parseGemRows(baseToRows(state.value), rows);
     presetId.value = '';
     clearResult();
@@ -108,7 +120,10 @@ export const useGemsStore = defineStore('gems', () => {
     step.value = result.value.solution ? result.value.solution.moves.length : 0;
   }
 
-  /** 回到初始盘面。 */
+  function unlock(): void {
+    clearResult();
+  }
+
   function resetStep(): void {
     step.value = 0;
   }
@@ -135,14 +150,16 @@ export const useGemsStore = defineStore('gems', () => {
     boards,
     stepCount,
     boardAtStep,
+    activeMove,
+    locked,
     paintCell,
-    setEditMode,
-    setPaintColor,
+    pickColor,
     setSize,
     applyPreset,
     importBase,
     importGems,
     runSolve,
+    unlock,
     resetStep,
     gotoStep,
     clearResult,

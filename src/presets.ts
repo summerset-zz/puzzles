@@ -12,9 +12,9 @@ export interface Preset {
 /** 方块的数量由使用者自己填，所以预设只描述场地形状。 */
 export const PRESETS: Preset[] = [
   {
-    id: 'rect-4x8',
-    name: '4×8 矩形',
-    rows: ['####', '####', '####', '####', '####', '####', '####', '####'],
+    id: 'rect-8x4',
+    name: '8×4 横向矩形',
+    rows: ['########', '########', '########', '########'],
   },
   {
     id: 'cross-8x8',
@@ -198,15 +198,15 @@ export interface GemPreset {
 export const GEM_PRESETS: GemPreset[] = [
   {
     id: 'intro-2x4',
-    name: '2×4 入门（绿白红蓝）',
-    base: ['GWRB', 'GWRB'],
-    gems: ['BWGB', 'RWGR'],
+    name: '2×4 入门（红黄绿蓝）',
+    base: ['GYRB', 'GYRB'],
+    gems: ['BYGB', 'RYGR'],
   },
   {
     id: 'tri-3x3',
     name: '3×3 三色',
-    base: ['GWR', 'GWR', 'GWR'],
-    gems: ['WRG', 'RGW', 'GWR'],
+    base: ['GYR', 'GYR', 'GYR'],
+    gems: ['YRG', 'RGY', 'GYR'],
   },
 ];
 

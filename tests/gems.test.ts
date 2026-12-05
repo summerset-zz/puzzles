@@ -23,12 +23,12 @@ describe('gems: 解析与推法', () => {
     const state = parseGemRows(intro.base, intro.gems);
     expect(state.w).toBe(4);
     expect(state.h).toBe(2);
-    expect(baseToRows(state)).toEqual(['GWRB', 'GWRB']);
-    expect(gemsToRows(state)).toEqual(['BWGB', 'RWGR']);
+    expect(baseToRows(state)).toEqual(['GYRB', 'GYRB']);
+    expect(gemsToRows(state)).toEqual(['BYGB', 'RYGR']);
   });
 
   it('推行是循环移位', function () {
-    const state = parseGemRows(['GWRB'], ['BWGB']);
+    const state = parseGemRows(['GYRB'], ['BYGB']);
     // 右推后首格是原来的末格
     const check = new Uint8Array(state.gems);
     applyMove(check, 4, 1, { axis: 'row', index: 0, dir: 1 });
@@ -40,7 +40,7 @@ describe('gems: 解析与推法', () => {
   });
 
   it('推列是循环移位', function () {
-    const state = parseGemRows(['GG', 'WW', 'RR'], ['GW', 'WR', 'RG']);
+    const state = parseGemRows(['GG', 'YY', 'RR'], ['GY', 'YR', 'RG']);
     const gems = new Uint8Array(state.gems);
     applyMove(gems, 2, 3, { axis: 'col', index: 0, dir: 1 });
     expect(gems[0]).toBe(state.gems[4]);
@@ -55,7 +55,7 @@ describe('gems: 解析与推法', () => {
   });
 
   it('改变尺寸保留左上角内容', function () {
-    const state = parseGemRows(['GWRB', 'GWRB'], ['BWGB', 'RWGR']);
+    const state = parseGemRows(['GYRB', 'GYRB'], ['BYGB', 'RYGR']);
     const bigger = resizeGemState(state, 6, 3);
     expect(bigger.w).toBe(6);
     expect(bigger.h).toBe(3);
@@ -67,15 +67,15 @@ describe('gems: 解析与推法', () => {
     expect(bigger.base[2 * 6 + 5]).toBe(0);
 
     const smaller = resizeGemState(state, 2, 1);
-    expect(baseToRows(smaller)).toEqual(['GW']);
-    expect(gemsToRows(smaller)).toEqual(['BW']);
+    expect(baseToRows(smaller)).toEqual(['GY']);
+    expect(gemsToRows(smaller)).toEqual(['BY']);
   });
 
   it('数量不匹配能被查出来', function () {
     const fresh = createGemState(3, 3);
     expect(validateGems(fresh)).toEqual([]);
 
-    const bad = parseGemRows(['GWRB', 'GWRB'], ['GWGB', 'RRRR']);
+    const bad = parseGemRows(['GYRB', 'GYRB'], ['GYGB', 'RRRR']);
     const issues = validateGems(bad);
     expect(issues[0].code).toBe('count-mismatch');
     expect(issues[0].message).toContain('红');
@@ -89,7 +89,7 @@ describe('gems: 求解', () => {
   });
 
   it('已经摆好时是 0 步', function () {
-    const state = parseGemRows(['GWRB'], ['GWRB']);
+    const state = parseGemRows(['GYRB'], ['GYRB']);
     expect(isSolved(state)).toBe(true);
     const result = solveGems(state);
     expect(result.solution).not.toBeNull();
@@ -168,9 +168,9 @@ describe('gems: 无意义推法', () => {
     const col = parseGemRows(['G', 'W'], ['W', 'G']);
     const rc = solveGems(col);
     expect(rc.solution).not.toBeNull();
-    expect(rc.solution!.moves).toEqual<GemMove[]>([{ axis: 'col', index: 0, dir: 1 }]);
+    expect(rc.solution!.moves).toEqual<GemMove[]>([{ axis: 'col', index: 0, dir: -1 }]);
 
-    const row = parseGemRows(['GW'], ['WG']);
+    const row = parseGemRows(['GY'], ['YG']);
     const rr = solveGems(row);
     expect(rr.solution).not.toBeNull();
     expect(rr.solution!.moves).toEqual<GemMove[]>([{ axis: 'row', index: 0, dir: 1 }]);

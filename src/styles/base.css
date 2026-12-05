@@ -289,7 +289,7 @@ a {
 
 .wwps {
   display: grid;
-  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+  grid-template-columns: minmax(0, max-content) 400px;
   gap: 18px 28px;
   padding: 18px;
   border: 1px solid var(--pz-border);
@@ -1027,6 +1027,79 @@ a {
 
 /* ---- 宝石 ---- */
 
+/* 盘面 + 四周的箭头（箭头只是提示，不能点） */
+.wwps-gem-board {
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+}
+
+.wwps-gem-head,
+.wwps-gem-body,
+.wwps-gem-foot {
+  display: flex;
+}
+
+.wwps-gem-head {
+  align-items: flex-end;
+}
+
+.wwps-gem-body {
+  align-items: flex-start;
+}
+
+.wwps-gem-cols,
+.wwps-gem-ups {
+  display: flex;
+}
+
+.wwps-gem-rows,
+.wwps-gem-arrows {
+  display: flex;
+  flex-direction: column;
+}
+
+.wwps-gem-center {
+  display: block;
+}
+
+.wwps-gem-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--pz-border);
+  border-radius: 6px;
+  background: var(--pz-panel-2);
+  color: var(--pz-text-muted);
+  font: 13px/1 ui-monospace, SFMono-Regular, Consolas, monospace;
+  pointer-events: none;
+}
+
+.wwps-gem-arrow--active {
+  color: var(--pz-on-accent);
+  background: var(--pz-accent);
+  border-color: var(--pz-accent);
+  box-shadow: 0 0 10px -2px var(--pz-accent);
+}
+
+/* 两行色板：宝石 / 底座 */
+.wwps-palette-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wwps-palette-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.wwps-palette-row .wwps-toolbar-label {
+  width: 28px;
+}
+
 .wwps-gemgrid {
   display: grid;
   gap: 4px;
@@ -1058,6 +1131,12 @@ a {
 
 .wwps-gcell--ok {
   box-shadow: 0 0 0 2px var(--pz-ok) inset, 0 0 12px -3px var(--pz-ok);
+}
+
+/* 回放时被推的整行 / 整列 */
+.wwps-gcell--active {
+  outline: 2px solid var(--pz-accent);
+  outline-offset: 1px;
 }
 
 .wwps-gem {
@@ -1110,12 +1189,6 @@ a {
     ),
     var(--pz-panel-deep);
   border-color: var(--pz-border-strong);
-}
-
-/* 最外圈：整条实心边框，视觉上把场地围起来 */
-.wwps-mcell--ring {
-  background: var(--pz-panel-deep);
-  border-color: var(--pz-border);
 }
 
 .wwps-mcell-mark {
