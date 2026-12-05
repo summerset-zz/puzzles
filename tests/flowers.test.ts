@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   cloneFlowerState,
   countFlowers,
+  fillFlowerField,
   flowersToRows,
   hasFlowerError,
   parseFlowerRows,
+  resizeFlowerState,
   solveFlowers,
   validateFlowerState,
 } from '../src/core/flowers';
@@ -109,6 +111,24 @@ describe('flowers: parse', () => {
   it('支持到 L（第 12 种颜色）', () => {
     const state = parseFlowerRows(['L##L', '####']);
     expect(countFlowers(state)[11]).toBe(2);
+  });
+
+  it('改尺寸时新格子默认可摆放', () => {
+    const state = parseFlowerRows(['1#1', '###']);
+    const bigger = resizeFlowerState(state, 5, 4, true);
+    expect(bigger.board.playable).toBe(20);
+    expect(countFlowers(bigger).slice(0, 1)).toEqual([2]);
+
+    // 不带 fillNew 时新格子仍是场地外
+    expect(resizeFlowerState(state, 5, 4).board.playable).toBe(6);
+  });
+
+  it('填满场地会把空缺改成可摆放，花不丢', () => {
+    const state = parseFlowerRows(['1.1', '..#']);
+    expect(state.board.playable).toBe(3);
+    const filled = fillFlowerField(state);
+    expect(filled.board.playable).toBe(6);
+    expect(countFlowers(filled).slice(0, 1)).toEqual([2]);
   });
 });
 

@@ -3,6 +3,7 @@ import { defineStore } from 'pinia';
 import {
   cloneFlowerState,
   countFlowers,
+  fillFlowerField,
   flowersToRows,
   parseFlowerRows,
   resizeFlowerState,
@@ -94,8 +95,15 @@ export const useFlowersStore = defineStore('flowers', () => {
 
   function setSize(w: number, h: number): void {
     if (locked.value) return;
-    state.value = resizeFlowerState(state.value, w, h);
+    state.value = resizeFlowerState(state.value, w, h, true);
     presetId.value = '';
+    clearResult();
+  }
+
+  /** 把整块矩形都变成可摆放，已有花保留。 */
+  function fillField(): void {
+    if (locked.value) return;
+    state.value = fillFlowerField(state.value);
     clearResult();
   }
 
@@ -196,6 +204,7 @@ export const useFlowersStore = defineStore('flowers', () => {
     pickErase,
     paintCell,
     setSize,
+    fillField,
     clearFlowers,
     applyPreset,
     importRows,

@@ -150,6 +150,7 @@ function loadRows(list: string[]): void {
           单点清空
         </BaseButton>
         <BaseButton :disabled="locked" @click="store.clearFlowers()">全部清空</BaseButton>
+        <BaseButton :disabled="locked" @click="store.fillField()">填满场地</BaseButton>
       </div>
 
       <div class="wwps-section-title">状态</div>

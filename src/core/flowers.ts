@@ -150,8 +150,11 @@ export function flowersToRows(state: FlowerState, emptyChar?: string, wallChar?:
   return rows;
 }
 
-/** 改变尺寸，内容按左上角对齐，超出部分裁掉。 */
-export function resizeFlowerState(state: FlowerState, w: number, h: number): FlowerState {
+/**
+ * 改变尺寸，内容按左上角对齐，超出部分裁掉。
+ * 新增出来的格子默认算「场地外」；`fillNew` 为 true 时改成「场地内空格」。
+ */
+export function resizeFlowerState(state: FlowerState, w: number, h: number, fillNew?: boolean): FlowerState {
   const cells = new Uint8Array(w * h);
   const colors = new Int8Array(w * h);
   for (let i = 0; i < colors.length; i++) colors[i] = -1;
@@ -160,20 +163,35 @@ export function resizeFlowerState(state: FlowerState, w: number, h: number): Flo
   const rows = Math.min(h, state.board.h);
   let playable = 0;
 
+  if (fillNew) {
+    for (let i = 0; i < cells.length; i++) cells[i] = 1;
+  }
+
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < cols; x++) {
       const src = y * state.board.w + x;
       const dst = y * w + x;
       cells[dst] = state.board.cells[src];
       colors[dst] = state.colors[src];
-      if (cells[dst]) playable++;
     }
+  }
+
+  for (let i = 0; i < cells.length; i++) {
+    if (cells[i]) playable++;
   }
 
   return {
     board: { w: w, h: h, cells: cells, playable: playable },
     colors: colors,
   };
+}
+
+/** 把所有格子都变成「场地内」，已有的花保留。 */
+export function fillFlowerField(state: FlowerState): FlowerState {
+  const next = cloneFlowerState(state);
+  for (let i = 0; i < next.board.cells.length; i++) next.board.cells[i] = 1;
+  next.board.playable = next.board.cells.length;
+  return next;
 }
 
 /** 每种颜色的花数（固定返回 12 项，方便界面直接拿来显示）。 */
