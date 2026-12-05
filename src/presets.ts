@@ -85,6 +85,11 @@ export const LIGHTS_PRESETS: LightsPreset[] = [
     name: '5×5 镶边',
     rows: ['*****', '*###*', '**#**', '*###*', '*****'],
   },
+  {
+    id: 'notch-3x5',
+    name: '3×5 带空缺',
+    rows: ['.***.', '**##*', '.##*.'],
+  },
 ];
 
 export function findLightsPreset(id: string): LightsPreset | null {

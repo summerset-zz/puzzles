@@ -11,7 +11,7 @@ import BaseInput from '../../components/ui/BaseInput.vue';
 import BaseSelect from '../../components/ui/BaseSelect.vue';
 
 const store = useLightsStore();
-const { state, presetId, result, index, currentSolution, onCount, locked } = storeToRefs(store);
+const { state, presetId, mode, result, index, currentSolution, onCount, locked } = storeToRefs(store);
 
 const showAscii = ref(false);
 
@@ -146,6 +146,25 @@ function loadRows(list: string[]): void {
         <BaseButton @click="showAscii = !showAscii">ASCII</BaseButton>
       </div>
 
+      <div class="wwps-toolbar">
+        <span class="wwps-toolbar-label">工具</span>
+        <BaseButton
+          :variant="mode === 'lights' ? 'active' : 'default'"
+          :disabled="locked"
+          @click="store.setMode('lights')"
+        >
+          点灯
+        </BaseButton>
+        <BaseButton
+          :variant="mode === 'shape' ? 'active' : 'default'"
+          :disabled="locked"
+          @click="store.setMode('shape')"
+        >
+          画场地
+        </BaseButton>
+        <span class="wwps-hint">点灯：切换这盏灯的亮 / 灭 · 画场地：切换这一格是场地还是空缺</span>
+      </div>
+
       <div class="wwps-editor-host">
         <LightsGrid :state="displayState" :presses="displayPresses" :editable="!locked" @cell="onCell" />
       </div>
@@ -153,7 +172,7 @@ function loadRows(list: string[]): void {
       <AsciiPanel
         v-if="showAscii"
         :rows="rows"
-        hint="星号 = 灯亮，井号 = 灯灭。场地永远是填满的矩形，所以不需要写场地外。"
+        hint="星号 = 灯亮，井号 = 灯灭，点或空格 = 场地外的空缺。"
         @load="loadRows"
       />
     </div>
@@ -161,11 +180,12 @@ function loadRows(list: string[]): void {
     <div class="wwps-col wwps-col--right">
       <div class="wwps-section-title">状态</div>
       <div class="wwps-status" :class="onCount === 0 || locked ? 'wwps-status--ok' : 'wwps-status--bad'">
-        场地 {{ state.board.w }} × {{ state.board.h }} · 亮灯 {{ onCount }} 盏
+        场地 {{ state.board.w }} × {{ state.board.h }} · 可用 {{ state.board.playable }} 格 · 亮灯 {{ onCount }} 盏
         <template v-if="locked && currentSolution">· 按 {{ currentSolution.length }} 下可全灭</template>
       </div>
       <p class="wwps-hint">
-        点击一格会翻转它自己和上下左右四格。同一格点两次等于没点，所以解只跟「点哪些格子」有关，顺序无所谓。
+        点击一格会翻转它自己和上下左右四格，空缺（场地外）的格子不参与翻转。
+        同一格点两次等于没点，所以解只跟「点哪些格子」有关，顺序无所谓。
       </p>
       <div class="wwps-actions">
         <BaseButton v-if="!locked" variant="primary" @click="store.runSolve()">求解</BaseButton>

@@ -156,13 +156,20 @@ export function isAllOff(state: LightsState): boolean {
   return countOn(state) === 0;
 }
 
-/** 改变尺寸，内容按左上角对齐，超出部分裁掉。 */
-export function resizeLightsState(state: LightsState, w: number, h: number): LightsState {
+/**
+ * 改变尺寸，内容按左上角对齐，超出部分裁掉。
+ * 新增出来的格子默认算「场地外」；`fillNew` 为 true 时改成「场地内 + 灯灭」。
+ */
+export function resizeLightsState(state: LightsState, w: number, h: number, fillNew?: boolean): LightsState {
   const cells = new Uint8Array(w * h);
   const lights = new Uint8Array(w * h);
   const cols = Math.min(w, state.board.w);
   const rows = Math.min(h, state.board.h);
   let playable = 0;
+
+  if (fillNew) {
+    for (let i = 0; i < cells.length; i++) cells[i] = 1;
+  }
 
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < cols; x++) {
@@ -170,8 +177,11 @@ export function resizeLightsState(state: LightsState, w: number, h: number): Lig
       const dst = y * w + x;
       cells[dst] = state.board.cells[src];
       lights[dst] = state.lights[src];
-      if (cells[dst]) playable++;
     }
+  }
+
+  for (let i = 0; i < cells.length; i++) {
+    if (cells[i]) playable++;
   }
 
   return {

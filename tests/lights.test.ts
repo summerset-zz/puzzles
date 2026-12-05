@@ -6,6 +6,7 @@ import {
   lightsToRows,
   parseLightsRows,
   pressAt,
+  resizeLightsState,
   solveLights,
 } from '../src/core/lights';
 import { LIGHTS_PRESETS, findLightsPreset } from '../src/presets';
@@ -53,6 +54,18 @@ describe('lights: pressAt', () => {
     const state = parseLightsRows(['##', '##']);
     pressAt(state, 0);
     expect(lightsToRows(state)).toEqual(['**', '*#']);
+  });
+
+  it('按到空缺格子上什么也不发生', () => {
+    const state = parseLightsRows(['#.#', '***']);
+    pressAt(state, 1); // 中间是空缺
+    expect(lightsToRows(state)).toEqual(['#.#', '***']);
+  });
+
+  it('空缺格子不会被邻格翻转', () => {
+    const state = parseLightsRows(['#.#', '***']);
+    pressAt(state, 0);
+    expect(lightsToRows(state)).toEqual(['*.#', '#**']);
   });
 });
 
@@ -105,5 +118,31 @@ describe('lights: solve', () => {
       expect(result.solutions.length, LIGHTS_PRESETS[i].id).toBeGreaterThan(0);
       applySolution(state, result.solutions[0]);
     }
+  });
+
+  it('带空缺的场地：解里不会出现空缺格子', () => {
+    const preset = findLightsPreset('notch-3x5');
+    if (!preset) throw new Error('missing preset');
+    const state = parseLightsRows(preset.rows);
+    expect(state.board.playable).toBe(11);
+
+    const result = solveLights(state, { maxSolutions: 8 });
+    expect(result.solutions.length).toBeGreaterThan(0);
+    for (let i = 0; i < result.solutions.length; i++) {
+      const presses = result.solutions[i];
+      for (let k = 0; k < presses.length; k++) {
+        expect(state.board.cells[presses[k]]).toBe(1);
+      }
+    }
+  });
+
+  it('改尺寸时新格子默认算场地内', () => {
+    const state = parseLightsRows(['#.#']);
+    const bigger = resizeLightsState(state, 3, 2, true);
+    expect(lightsToRows(bigger)).toEqual(['#.#', '###']);
+    expect(bigger.board.playable).toBe(5);
+
+    const smaller = resizeLightsState(state, 2, 1);
+    expect(smaller.board.playable).toBe(1);
   });
 });

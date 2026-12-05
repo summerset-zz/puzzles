@@ -13,16 +13,22 @@ import {
 import type { LightsSolveResult, LightsState } from '../core/lights';
 import { LIGHTS_PRESETS, findLightsPreset } from '../presets';
 
-/** 场地现在永远是填满的矩形，没有「场地内空格」这回事。 */
-function fillField(state: LightsState): LightsState {
-  for (let i = 0; i < state.board.cells.length; i++) state.board.cells[i] = 1;
-  state.board.playable = state.board.cells.length;
+/** 编辑模式：点灯（切换亮 / 灭）或画场地（切换场地内 / 空缺）。 */
+export type LightsMode = 'lights' | 'shape';
+
+function recount(state: LightsState): LightsState {
+  let playable = 0;
+  for (let i = 0; i < state.board.cells.length; i++) {
+    if (state.board.cells[i]) playable++;
+  }
+  state.board.playable = playable;
   return state;
 }
 
 export const useLightsStore = defineStore('lights', () => {
-  const state = ref<LightsState>(fillField(parseLightsRows(LIGHTS_PRESETS[0].rows)));
+  const state = ref<LightsState>(parseLightsRows(LIGHTS_PRESETS[0].rows));
   const presetId = ref(LIGHTS_PRESETS[0].id);
+  const mode = ref<LightsMode>('lights');
   const result = ref<LightsSolveResult | null>(null);
   const index = ref(0);
 
@@ -45,11 +51,28 @@ export const useLightsStore = defineStore('lights', () => {
     index.value = 0;
   }
 
+  function setMode(next: LightsMode): void {
+    mode.value = next;
+  }
+
   function toggleCell(cellIndex: number): void {
     if (locked.value) return;
     if (cellIndex < 0 || cellIndex >= state.value.lights.length) return;
     const next = cloneLightsState(state.value);
-    next.lights[cellIndex] = next.lights[cellIndex] ? 0 : 1;
+
+    if (mode.value === 'shape') {
+      if (next.board.cells[cellIndex]) {
+        next.board.cells[cellIndex] = 0;
+        next.lights[cellIndex] = 0;
+      } else {
+        next.board.cells[cellIndex] = 1;
+      }
+      recount(next);
+    } else {
+      if (!next.board.cells[cellIndex]) return;
+      next.lights[cellIndex] = next.lights[cellIndex] ? 0 : 1;
+    }
+
     state.value = next;
     presetId.value = '';
     clearResult();
@@ -57,7 +80,7 @@ export const useLightsStore = defineStore('lights', () => {
 
   function setSize(w: number, h: number): void {
     if (locked.value) return;
-    state.value = fillField(resizeLightsState(state.value, w, h));
+    state.value = recount(resizeLightsState(state.value, w, h, true));
     presetId.value = '';
     clearResult();
   }
@@ -78,14 +101,14 @@ export const useLightsStore = defineStore('lights', () => {
     if (locked.value) return;
     const picked = findLightsPreset(id);
     if (!picked) return;
-    state.value = fillField(parseLightsRows(picked.rows));
+    state.value = parseLightsRows(picked.rows);
     presetId.value = id;
     clearResult();
   }
 
   function importRows(rows: string[]): void {
     if (locked.value) return;
-    state.value = fillField(parseLightsRows(rows));
+    state.value = parseLightsRows(rows);
     presetId.value = '';
     clearResult();
   }
@@ -122,11 +145,13 @@ export const useLightsStore = defineStore('lights', () => {
   return {
     state,
     presetId,
+    mode,
     result,
     index,
     onCount,
     currentSolution,
     locked,
+    setMode,
     toggleCell,
     setSize,
     allOff,

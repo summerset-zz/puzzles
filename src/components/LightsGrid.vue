@@ -34,6 +34,7 @@ const order = computed(function () {
 
 function cellClass(index: number): string {
   const state = props.state;
+  if (!state.board.cells[index]) return 'wwps-light wwps-light--wall';
   const base = state.lights[index] ? 'wwps-light wwps-light--on' : 'wwps-light wwps-light--off';
   return order.value[index] ? base + ' wwps-light--pressed' : base;
 }

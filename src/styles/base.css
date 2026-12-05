@@ -791,6 +791,12 @@ a {
   color: var(--pz-text);
 }
 
+.wwps-light--wall {
+  border-color: var(--pz-dashed);
+  border-style: dashed;
+  background: transparent;
+}
+
 .wwps-light--off {
   background: var(--pz-panel-3);
   border-color: var(--pz-border);
