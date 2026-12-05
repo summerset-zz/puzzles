@@ -1,4 +1,5 @@
 import { createRouter, createWebHashHistory } from 'vue-router';
+import { reportChunkError } from '../update';
 
 /**
  * 站点部署在 summerset-zz.github.io/puzzles，路由根即 puzzles。
@@ -67,6 +68,11 @@ const router = createRouter({
   scrollBehavior: function () {
     return { top: 0 };
   },
+});
+
+// 懒加载的 chunk 404（部署后旧 chunk 被替换）→ 交给版本更新守卫处理
+router.onError(function (error) {
+  reportChunkError(error);
 });
 
 export default router;

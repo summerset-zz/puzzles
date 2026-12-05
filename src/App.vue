@@ -4,6 +4,7 @@ import { RouterLink, RouterView, useRoute } from 'vue-router';
 import BaseButton from './components/ui/BaseButton.vue';
 import qrImage from './assets/buymecoffee-wx.png';
 import pkg from '../package.json';
+import { reloadNow, updateAvailable } from './update';
 
 const route = useRoute();
 
@@ -86,5 +87,10 @@ watch(
         <BaseButton @click="closeQr">关闭</BaseButton>
       </div>
     </dialog>
+
+    <div v-if="updateAvailable" class="update-banner" role="status">
+      <span>站点有新版本，刷新一下就能接着用。</span>
+      <BaseButton variant="primary" @click="reloadNow()">刷新</BaseButton>
+    </div>
   </div>
 </template>

@@ -134,3 +134,24 @@ yarn test         # 单元测试
 - 主分支 `main`，推上去即由 `.github/workflows/deploy.yml` 发布到 GitHub Pages。
 - 版本号在 `package.json` 的 `version`，页脚会直接读它显示，发版时改这一处即可。
 - Commit 信息用 `feat:` / `fix:` / `refactor:` / `ci:` 之类的前缀。
+
+## 版本更新与缓存（改这块之前先读）
+
+GitHub Pages 每次部署都是**整站替换**，`assets/*-<hash>.js` 的哈希随之改变。于是：
+已经打开旧页面的用户再切路由时，它要的旧 chunk 已经不存在了 —— 控制台里是
+`Failed to fetch dynamically imported module`。而且 GitHub Pages **不能自定义 Cache-Control**，
+HTML 默认还有约 10 分钟缓存，所以入口文档本身也可能是旧的。
+
+现成的三层兜底（`src/update.ts` + `index.html`）：
+
+1. `index.html` 里的内联脚本：`load` 之后 4 秒还没挂上 `#app`（旧 HTML 指向的入口 404 → 白屏，
+   这时页面里没有任何自己的 JS 能跑），带 `?v=<时间戳>` 重载一次。启动成功后 `main.ts` 会清掉
+   `puzzles:boot-guard` 标记，所以正常刷新不会误触发。
+2. `vite:preloadError` / `router.onError` / `unhandledrejection` 三条监听捕获 chunk 失败，
+   同样带 `?v=` 重载；20 秒内再失败就只显示横幅（`updateAvailable`），绝不进死循环。
+3. 构建时生成 `version.json`（含 `buildId`，同一 id 通过 `define: __BUILD_ID__` 注入代码），
+   页面每 5 分钟 / 回到前台时比对一次，不一致就提示「有新版本」。
+
+关于 `?v=`：它只能绕开**入口文档**的缓存（换 URL = 换缓存键），**不能让已经 404 的 chunk 重新出现**。
+所以不要指望用它修 404，也别为了「保留旧文件」去改部署流程 —— GitHub Pages 做不到增量部署，
+上一次的 artifact 不会留在站点上。

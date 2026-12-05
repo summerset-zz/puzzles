@@ -7,6 +7,33 @@
   </head>
   <body>
     <div id="app"></div>
+    <script>
+      /*
+       * 入口脚本兜底（详见 src/update.ts）。
+       * 部署后旧 index.html 里引用的 assets/index-<旧哈希>.js 已经不存在，页面会白屏、
+       * 且没有任何自己的 JS 能跑起来。这里在 load 之后检查 #app 有没有挂上，
+       * 没挂上就带 ?v=<时间戳> 重载一次 —— URL 变了，就能绕过 GitHub Pages
+       * 对 HTML 的 10 分钟缓存，直接拿到新版本。
+       */
+      (function () {
+        var KEY = 'puzzles:boot-guard';
+        window.addEventListener('load', function () {
+          window.setTimeout(function () {
+            var app = document.getElementById('app');
+            if (app && app.childElementCount > 0) return;
+            try {
+              if (window.sessionStorage.getItem(KEY)) return;
+              window.sessionStorage.setItem(KEY, '1');
+            } catch (e) {
+              return;
+            }
+            var url = new URL(window.location.href);
+            url.searchParams.set('v', String(Date.now()));
+            window.location.replace(url.toString());
+          }, 4000);
+        });
+      })();
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
