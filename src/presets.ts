@@ -187,7 +187,7 @@ export const PIPE_PRESETS: PipePreset[] = [
   {
     id: 'straight-3x5',
     name: '3×5 直线入门',
-    rows: ['ILI', 'LTL', 'ILI', 'LTL', 'ILI'],
+    rows: ['LIL', 'TIL', 'LIL', 'TIL', 'LIL'],
     entryCol: 1,
     exitCol: 1,
   },

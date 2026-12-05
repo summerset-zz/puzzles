@@ -12,6 +12,7 @@ import {
   solvePipes,
 } from '../src/core/pipes';
 import type { PipeState } from '../src/core/pipes';
+import { PIPE_PRESETS } from '../src/presets';
 
 const DX = [0, 1, 0, -1];
 const DY = [-1, 0, 1, 0];
@@ -169,5 +170,15 @@ describe('pipes: solve', () => {
     const result = solvePipes(state, { timeLimitMs: 1000 });
     expect(result.solutions.length).toBe(1);
     expect(verify(state, result.solutions[0].masks)).toBe(true);
+  });
+
+  it('所有内置预设都可解', () => {
+    for (let i = 0; i < PIPE_PRESETS.length; i++) {
+      const preset = PIPE_PRESETS[i];
+      const state = parsePipeRows(preset.rows, preset.entryCol, preset.exitCol);
+      const result = solvePipes(state, { timeLimitMs: 3000 });
+      expect(result.solutions.length, preset.id).toBe(1);
+      expect(verify(state, result.solutions[0].masks), preset.id).toBe(true);
+    }
   });
 });

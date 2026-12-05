@@ -702,12 +702,6 @@ a {
   font-variant-numeric: tabular-nums;
 }
 
-.wwps-result-preview {
-  width: max-content;
-  max-width: 100%;
-  overflow-x: auto;
-}
-
 /* 大尺寸场地（如 11×11）在窄屏下横向滚动，而不是把页面撑宽 */
 .wwps-editor-host {
   min-width: 0;
@@ -1012,9 +1006,9 @@ a {
   border-color: var(--pz-panel-3);
 }
 
-.wwps-pcell--hidden {
-  border-color: transparent;
-  background: transparent;
+.wwps-pcell--water {
+  background: color-mix(in srgb, var(--pz-water-bg) 40%, transparent);
+  border-color: color-mix(in srgb, var(--pz-water-border) 35%, transparent);
 }
 
 .wwps-poverlay {
@@ -1030,6 +1024,15 @@ a {
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+/* 卡箍：两端切成平的，相邻两格在缝里正好对接 */
+.wwps-ppipe-collar {
+  stroke-linecap: butt;
+}
+
+.wwps-ppipe--dim {
+  opacity: 0.32;
 }
 
 .wwps-ppipe-casing {

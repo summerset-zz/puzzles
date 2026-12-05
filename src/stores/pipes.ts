@@ -23,12 +23,17 @@ export const usePipesStore = defineStore('pipes', () => {
     }
     return n;
   });
+  /** 有解之后锁定编辑。 */
+  const locked = computed(function () {
+    return result.value !== null && result.value.solutions.length > 0;
+  });
 
   function clearResult(): void {
     result.value = null;
   }
 
   function cycleCell(cellIndex: number): void {
+    if (locked.value) return;
     const next = {
       w: state.value.w,
       h: state.value.h,
@@ -43,12 +48,14 @@ export const usePipesStore = defineStore('pipes', () => {
   }
 
   function setSize(w: number, h: number): void {
+    if (locked.value) return;
     state.value = resizePipeState(state.value, w, h);
     presetId.value = '';
     clearResult();
   }
 
   function setEntry(entryCol: number, exitCol: number): void {
+    if (locked.value) return;
     state.value = {
       w: state.value.w,
       h: state.value.h,
@@ -61,6 +68,7 @@ export const usePipesStore = defineStore('pipes', () => {
   }
 
   function clearBoard(): void {
+    if (locked.value) return;
     const next = createEmptyPipeState(state.value.w, state.value.h);
     next.entryCol = state.value.entryCol;
     next.exitCol = state.value.exitCol;
@@ -70,6 +78,7 @@ export const usePipesStore = defineStore('pipes', () => {
   }
 
   function applyPreset(id: string): void {
+    if (locked.value) return;
     const picked = findPipePreset(id);
     if (!picked) return;
     state.value = parsePipeRows(picked.rows, picked.entryCol, picked.exitCol);
@@ -78,6 +87,7 @@ export const usePipesStore = defineStore('pipes', () => {
   }
 
   function importRows(rows: string[]): void {
+    if (locked.value) return;
     state.value = parsePipeRows(rows, state.value.entryCol, state.value.exitCol);
     presetId.value = '';
     clearResult();
@@ -88,7 +98,13 @@ export const usePipesStore = defineStore('pipes', () => {
   }
 
   function runSolve(): void {
+    if (locked.value) return;
     result.value = solvePipes(state.value, { maxNodes: 2000000, timeLimitMs: 2000 });
+  }
+
+  /** 从解里退出来，继续编辑。 */
+  function unlock(): void {
+    clearResult();
   }
 
   return {
@@ -96,6 +112,7 @@ export const usePipesStore = defineStore('pipes', () => {
     presetId,
     result,
     pipeCount,
+    locked,
     cycleCell,
     setSize,
     setEntry,
@@ -104,6 +121,7 @@ export const usePipesStore = defineStore('pipes', () => {
     importRows,
     toRows,
     runSolve,
+    unlock,
     clearResult,
   };
 });

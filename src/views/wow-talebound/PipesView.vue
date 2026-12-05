@@ -10,7 +10,7 @@ import BaseInput from '../../components/ui/BaseInput.vue';
 import BaseSelect from '../../components/ui/BaseSelect.vue';
 
 const store = usePipesStore();
-const { state, presetId, result, pipeCount } = storeToRefs(store);
+const { state, presetId, result, pipeCount, locked } = storeToRefs(store);
 
 const showAscii = ref(false);
 
@@ -110,23 +110,23 @@ function loadRows(list: string[]): void {
         <span class="wwps-toolbar-label">预设</span>
         <BaseSelect v-model="presetModel" :options="presetOptions" placeholder="自定义" />
         <span class="wwps-toolbar-label">尺寸</span>
-        <BaseInput v-model="sizeW" :min="1" :max="30" />
+        <BaseInput v-model="sizeW" :min="1" :max="30" :disabled="locked" />
         <span class="wwps-toolbar-label">×</span>
-        <BaseInput v-model="sizeH" :min="1" :max="30" />
+        <BaseInput v-model="sizeH" :min="1" :max="30" :disabled="locked" />
         <span class="wwps-toolbar-label">入口列</span>
-        <BaseInput v-model="entryModel" :min="1" :max="state.w" />
+        <BaseInput v-model="entryModel" :min="1" :max="state.w" :disabled="locked" />
         <span class="wwps-toolbar-label">出口列</span>
-        <BaseInput v-model="exitModel" :min="1" :max="state.w" />
+        <BaseInput v-model="exitModel" :min="1" :max="state.w" :disabled="locked" />
       </div>
 
       <div class="wwps-toolbar">
         <span class="wwps-toolbar-label">点格子：直线 → 拐角 → T → 十字 → 空白</span>
-        <BaseButton @click="store.clearBoard()">清空</BaseButton>
+        <BaseButton :disabled="locked" @click="store.clearBoard()">清空</BaseButton>
         <BaseButton @click="showAscii = !showAscii">ASCII</BaseButton>
       </div>
 
       <div class="wwps-editor-host">
-        <PipesGrid :state="state" editable @cell="onCell" />
+        <PipesGrid :state="state" :solution="solution" :editable="!locked" @cell="onCell" />
       </div>
 
       <AsciiPanel
@@ -147,18 +147,18 @@ function loadRows(list: string[]): void {
         水从底边入口进入、从顶边出口离开；被水淹到的管道，所有开口都必须封住，不能漏水。
       </p>
       <div class="wwps-actions">
-        <BaseButton variant="primary" :disabled="pipeCount === 0" @click="store.runSolve()">求解</BaseButton>
+        <BaseButton v-if="!locked" variant="primary" :disabled="pipeCount === 0" @click="store.runSolve()">
+          求解
+        </BaseButton>
+        <BaseButton v-else variant="primary" @click="store.unlock()">编辑</BaseButton>
       </div>
     </div>
 
     <div v-if="result" class="wwps-results">
       <div class="wwps-result-summary">{{ summary }}</div>
-      <template v-if="solution">
-        <div class="wwps-hint">只显示接到通路的管道，其余格子隐藏。</div>
-        <div class="wwps-result-preview">
-          <PipesGrid :state="state" :solution="solution" :editable="false" />
-        </div>
-      </template>
+      <div v-if="solution" class="wwps-hint">
+        通水的管道已高亮，其余管道变淡；从底边第 {{ state.entryCol + 1 }} 列进、顶边第 {{ state.exitCol + 1 }} 列出。
+      </div>
     </div>
   </div>
 </template>
