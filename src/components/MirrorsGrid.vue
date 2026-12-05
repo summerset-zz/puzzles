@@ -1,19 +1,22 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import BoardFrame from './BoardFrame.vue';
 import {
   CELL_MIRROR,
   CELL_WALL,
+  DIR_N,
   ORI_BACK,
   ORI_HORZ,
   ORI_SLASH,
   ORI_VERT,
   beamCellSet,
   dirDelta,
-  edgeCell,
+  inwardDirAt,
+  isRing,
 } from '../core/mirrors';
-import type { MirrorState, MirrorSolution } from '../core/mirrors';
+import type { MirrorSolution, MirrorState } from '../core/mirrors';
 
-/** 与 .wwps-mgrid 的 padding / gap 保持一致，叠在上面的 SVG 才能和格子对齐。 */
+/** 与 .wwps-mgrid 的 padding / gap 保持一致。 */
 const PAD = 8;
 const GAP = 3;
 
@@ -28,33 +31,14 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
-  (e: 'cell', index: number): void;
+  (e: 'cell', x: number, y: number): void;
 }>();
 
 const total = computed(function () {
   return props.state.w * props.state.h;
 });
 
-/** 光路格子集合，只用来判断哪些镜子要淡化。 */
-const beam = computed(function () {
-  const map: Record<number, true> = {};
-  if (!props.solution) return map;
-  const list = beamCellSet(props.solution);
-  for (let i = 0; i < list.length; i++) map[list[i]] = true;
-  return map;
-});
-
-const entryIndex = computed(function () {
-  const cell = edgeCell(props.state.w, props.state.h, props.state.entrySide, props.state.entryIndex, false);
-  return cell.y * props.state.w + cell.x;
-});
-
-const exitIndex = computed(function () {
-  const cell = edgeCell(props.state.w, props.state.h, props.state.exitSide, props.state.exitIndex, true);
-  return cell.y * props.state.w + cell.x;
-});
-
-const step = computed(function () {
+const pitch = computed(function () {
   return props.cellSize + GAP;
 });
 
@@ -70,12 +54,20 @@ const viewBox = computed(function () {
   return '0 0 ' + boardW.value + ' ' + boardH.value;
 });
 
+const beam = computed(function () {
+  const map: Record<number, true> = {};
+  if (!props.solution) return map;
+  const list = beamCellSet(props.solution);
+  for (let i = 0; i < list.length; i++) map[list[i]] = true;
+  return map;
+});
+
 function centerX(col: number): number {
-  return PAD + col * step.value + props.cellSize / 2;
+  return PAD + col * pitch.value + props.cellSize / 2;
 }
 
 function centerY(row: number): number {
-  return PAD + row * step.value + props.cellSize / 2;
+  return PAD + row * pitch.value + props.cellSize / 2;
 }
 
 function fixed(value: number): string {
@@ -91,9 +83,8 @@ interface MirrorLine {
   dim: boolean;
 }
 
-/** 每面镜子画成一条线段：对角线两个方向 + 竖直 + 水平。 */
 const mirrorLines = computed(function (): MirrorLine[] {
-  const lines: MirrorLine[] = [];
+  const out: MirrorLine[] = [];
   const cells = props.state.cells;
   const w = props.state.w;
   const half = props.cellSize * 0.32;
@@ -124,7 +115,7 @@ const mirrorLines = computed(function (): MirrorLine[] {
       x2 = cx + half;
       y2 = cy;
     }
-    lines.push({
+    out.push({
       index: i,
       x1: fixed(x1),
       y1: fixed(y1),
@@ -133,46 +124,78 @@ const mirrorLines = computed(function (): MirrorLine[] {
       dim: solution !== null && beam.value[i] !== true,
     });
   }
-  return lines;
+  return out;
 });
 
-/** 整条光路 = 一条折线：入口外沿 → 每个经过的格子中心 → 出口外沿。 */
+/** 光路：入口格外沿 → 每格中心 → 出口格外沿。 */
 const beamPath = computed(function () {
   const solution = props.solution;
   if (!solution || solution.beam.length === 0) return '';
   const w = props.state.w;
-  const half = step.value / 2;
-
-  const entryInfo = edgeCell(props.state.w, props.state.h, props.state.entrySide, props.state.entryIndex, false);
-  const inDelta = dirDelta(entryInfo.dir);
-  const exitInfo = edgeCell(props.state.w, props.state.h, props.state.exitSide, props.state.exitIndex, true);
-  const outDelta = dirDelta(exitInfo.dir);
+  const half = props.cellSize / 2;
+  const entryIn = inwardDirAt(props.state.w, props.state.h, props.state.entryX, props.state.entryY);
+  const exitIn = inwardDirAt(props.state.w, props.state.h, props.state.exitX, props.state.exitY);
+  const inDelta = dirDelta(entryIn < 0 ? DIR_N : entryIn);
+  const outDelta = dirDelta(exitIn < 0 ? DIR_N : exitIn ^ 2);
 
   const points: string[] = [];
-  // 起点：入口格子靠场外的那条边
-  points.push(fixed(centerX(entryInfo.x) - inDelta.dx * half) + ' ' + fixed(centerY(entryInfo.y) - inDelta.dy * half));
+  points.push(
+    fixed(centerX(props.state.entryX) - inDelta.dx * half) + ' ' + fixed(centerY(props.state.entryY) - inDelta.dy * half)
+  );
   for (let i = 0; i < solution.beam.length; i++) {
     const index = solution.beam[i];
     points.push(fixed(centerX(index % w)) + ' ' + fixed(centerY(Math.floor(index / w))));
   }
-  // 终点：出口格子靠场外的那条边
-  points.push(fixed(centerX(exitInfo.x) + outDelta.dx * half) + ' ' + fixed(centerY(exitInfo.y) + outDelta.dy * half));
-
+  points.push(
+    fixed(centerX(props.state.exitX) + outDelta.dx * half) + ' ' + fixed(centerY(props.state.exitY) + outDelta.dy * half)
+  );
   return 'M ' + points.join(' L ');
 });
 
+/** 入口 / 出口的三角标记：入口指向场内，出口指向场外。 */
+function markPoints(x: number, y: number, dir: number): string {
+  const cx = centerX(x);
+  const cy = centerY(y);
+  const d = dirDelta(dir);
+  const px = -d.dy;
+  const py = d.dx;
+  const size = props.cellSize * 0.26;
+  const tipX = cx + d.dx * size;
+  const tipY = cy + d.dy * size;
+  const baseX = cx - d.dx * size * 0.4;
+  const baseY = cy - d.dy * size * 0.4;
+  return (
+    fixed(tipX) +
+    ',' +
+    fixed(tipY) +
+    ' ' +
+    fixed(baseX + px * size * 0.8) +
+    ',' +
+    fixed(baseY + py * size * 0.8) +
+    ' ' +
+    fixed(baseX - px * size * 0.8) +
+    ',' +
+    fixed(baseY - py * size * 0.8)
+  );
+}
+
+const entryMark = computed(function () {
+  const dir = inwardDirAt(props.state.w, props.state.h, props.state.entryX, props.state.entryY);
+  return dir < 0 ? '' : markPoints(props.state.entryX, props.state.entryY, dir);
+});
+
+const exitMark = computed(function () {
+  const dir = inwardDirAt(props.state.w, props.state.h, props.state.exitX, props.state.exitY);
+  return dir < 0 ? '' : markPoints(props.state.exitX, props.state.exitY, dir ^ 2);
+});
+
 function cellClass(index: number): string {
-  const kind = props.state.cells[index];
-  const parts = ['wwps-mcell'];
-  if (kind === CELL_WALL) parts.push('wwps-mcell--wall');
-  else if (kind === CELL_MIRROR) {
-    parts.push('wwps-mcell--mirror');
-    // 光没经过的镜子淡化掉
-    if (props.solution && beam.value[index] !== true) parts.push('wwps-mcell--dim');
+  const x = index % props.state.w;
+  const y = Math.floor(index / props.state.w);
+  if (props.state.cells[index] === CELL_WALL) {
+    return isRing(props.state.w, props.state.h, x, y) ? 'wwps-mcell wwps-mcell--wall wwps-mcell--ring' : 'wwps-mcell wwps-mcell--wall';
   }
-  if (index === entryIndex.value) parts.push('wwps-mcell--entry');
-  if (index === exitIndex.value) parts.push('wwps-mcell--exit');
-  return parts.join(' ');
+  return 'wwps-mcell';
 }
 
 function cellStyle(): Record<string, string> {
@@ -181,51 +204,39 @@ function cellStyle(): Record<string, string> {
 
 function onClick(index: number): void {
   if (!props.editable) return;
-  emit('cell', index);
+  emit('cell', index % props.state.w, Math.floor(index / props.state.w));
 }
 </script>
 
 <template>
-  <div class="wwps-mboard">
-    <div
-      class="wwps-mgrid"
-      :class="{ 'wwps-mgrid--editable': editable }"
-      :style="{ gridTemplateColumns: 'repeat(' + state.w + ', ' + cellSize + 'px)' }"
-    >
+  <BoardFrame :cols="state.w" :rows="state.h" :cell-size="cellSize" :pad="PAD" :gap="GAP">
+    <div class="wwps-mboard">
       <div
-        v-for="i in total"
-        :key="i"
-        :class="cellClass(i - 1)"
-        :style="cellStyle()"
-        :title="'第 ' + (Math.floor((i - 1) / state.w) + 1) + ' 行 第 ' + (((i - 1) % state.w) + 1) + ' 列'"
-        @click="onClick(i - 1)"
+        class="wwps-mgrid"
+        :class="{ 'wwps-mgrid--editable': editable }"
+        :style="{ gridTemplateColumns: 'repeat(' + state.w + ', ' + cellSize + 'px)' }"
       >
-        <span v-if="state.cells[i - 1] === CELL_WALL" class="wwps-mwall" />
+        <div v-for="i in total" :key="i" :class="cellClass(i - 1)" :style="cellStyle()" @click="onClick(i - 1)" />
       </div>
-    </div>
 
-    <svg
-      class="wwps-moverlay"
-      :width="boardW"
-      :height="boardH"
-      :viewBox="viewBox"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <template v-if="beamPath">
-        <path class="wwps-mbeam-glow" :d="beamPath" />
-        <path class="wwps-mbeam-core" :d="beamPath" />
-      </template>
-      <line
-        v-for="line in mirrorLines"
-        :key="line.index"
-        class="wwps-mmirror"
-        :class="{ 'wwps-mmirror--dim': line.dim }"
-        :x1="line.x1"
-        :y1="line.y1"
-        :x2="line.x2"
-        :y2="line.y2"
-      />
-    </svg>
-  </div>
+      <svg class="wwps-moverlay" :width="boardW" :height="boardH" :viewBox="viewBox" aria-hidden="true" focusable="false">
+        <template v-if="beamPath">
+          <path class="wwps-mbeam-glow" :d="beamPath" />
+          <path class="wwps-mbeam-core" :d="beamPath" />
+        </template>
+        <line
+          v-for="line in mirrorLines"
+          :key="line.index"
+          class="wwps-mmirror"
+          :class="{ 'wwps-mmirror--dim': line.dim }"
+          :x1="line.x1"
+          :y1="line.y1"
+          :x2="line.x2"
+          :y2="line.y2"
+        />
+        <polygon v-if="entryMark" class="wwps-mcell-mark wwps-mcell-mark--entry" :points="entryMark" />
+        <polygon v-if="exitMark" class="wwps-mcell-mark wwps-mcell-mark--exit" :points="exitMark" />
+      </svg>
+    </div>
+  </BoardFrame>
 </template>

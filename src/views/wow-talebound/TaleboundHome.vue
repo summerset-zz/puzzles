@@ -4,7 +4,7 @@ import { RouterLink } from 'vue-router';
 
 <template>
   <div class="site-modules">
-    <RouterLink class="site-card" to="/wow-talebound/pack">
+    <RouterLink class="site-card" to="/wow-talebound/bloodcreate">
       <h2>方块拼图</h2>
       <p>用标准 Tetris 方块铺满不规则场地。</p>
     </RouterLink>

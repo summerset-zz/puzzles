@@ -4,6 +4,9 @@ import { createPieceCounts } from '../src/core/geometry';
 import { solve } from '../src/core/solver';
 import { findPreset } from '../src/presets';
 
+/** 十字谜题用的那副方块。 */
+const CROSS_COUNTS = createPieceCounts({ I: 1, L: 2, Lr: 1, Z: 2, Zr: 2, T: 4 });
+
 /**
  * 校验一个解：每格恰好覆盖一次，且每块形状合法。
  */
@@ -30,7 +33,7 @@ describe('solver', () => {
     if (!preset) throw new Error('missing preset');
     const board = parseBoard(preset.rows);
 
-    const result = solve(board, preset.counts, { limit: 1 });
+    const result = solve(board, CROSS_COUNTS, { limit: 1 });
 
     expect(result.solutions.length).toBe(1);
     expect(result.stats.aborted).toBe(false);
@@ -51,7 +54,7 @@ describe('solver', () => {
     if (!preset) throw new Error('missing preset');
     const board = parseBoard(preset.rows);
 
-    const result = solve(board, preset.counts, { limit: 5 });
+    const result = solve(board, CROSS_COUNTS, { limit: 5 });
     expect(result.solutions.length).toBe(5);
 
     const keys: string[] = [];
@@ -76,11 +79,9 @@ describe('solver', () => {
     expect(result.solutions.length).toBe(0);
   });
 
-  it('4×4 正方形预设可解', () => {
-    const preset = findPreset('square-4x4');
-    if (!preset) throw new Error('missing preset');
-    const board = parseBoard(preset.rows);
-    const result = solve(board, preset.counts, { limit: 1 });
+  it('4×4 正方形可解', () => {
+    const board = parseBoard(['####', '####', '####', '####']);
+    const result = solve(board, createPieceCounts({ L: 2, Lr: 2 }), { limit: 1 });
     expect(result.solutions.length).toBe(1);
     checkSolution(board, result.solutions[0]);
   });
@@ -91,7 +92,7 @@ describe('solver', () => {
     const board = parseBoard(preset.rows);
 
     let calls = 0;
-    const result = solve(board, preset.counts, {
+    const result = solve(board, CROSS_COUNTS, {
       limit: 0,
       onSolution: function (): boolean {
         calls++;

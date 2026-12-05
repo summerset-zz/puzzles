@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import BoardFrame from './BoardFrame.vue';
 import { candidateMasks } from '../core/pipes';
 import type { PipeSolution, PipeState } from '../core/pipes';
 
@@ -18,7 +19,7 @@ const props = withDefaults(
     editable?: boolean;
     cellSize?: number;
   }>(),
-  { solution: null, editable: true, cellSize: 34 }
+  { solution: null, editable: true, cellSize: 42 }
 );
 
 const emit = defineEmits<{
@@ -134,7 +135,8 @@ function onClick(index: number): void {
 </script>
 
 <template>
-  <div class="wwps-pboard">
+  <BoardFrame :cols="state.w" :rows="state.h" :cell-size="cellSize" :pad="PAD" :gap="GAP">
+    <div class="wwps-pboard">
     <div
       class="wwps-pipegrid"
       :class="{ 'wwps-pipegrid--editable': editable, 'wwps-pipegrid--solved': solved }"
@@ -168,5 +170,6 @@ function onClick(index: number): void {
       <polygon class="wwps-ppipe-mark wwps-ppipe-mark--exit" :points="exitMark" />
       <polygon class="wwps-ppipe-mark wwps-ppipe-mark--entry" :points="entryMark" />
     </svg>
-  </div>
+    </div>
+  </BoardFrame>
 </template>

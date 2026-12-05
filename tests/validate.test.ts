@@ -8,7 +8,7 @@ describe('validate', () => {
   it('十字谜题通过校验', () => {
     const preset = findPreset('cross-8x8');
     if (!preset) throw new Error('missing preset');
-    const issues = validatePuzzle(parseBoard(preset.rows), preset.counts);
+    const issues = validatePuzzle(parseBoard(preset.rows), createPieceCounts({ I: 1, L: 2, Lr: 1, Z: 2, Zr: 2, T: 4 }));
     expect(hasError(issues)).toBe(false);
     expect(issues.length).toBe(0);
   });

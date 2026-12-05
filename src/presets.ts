@@ -1,19 +1,24 @@
-import { createPieceCounts } from './core/geometry';
-import type { PieceCounts } from './core/geometry';
-import type { Side } from './core/mirrors';
+import { CELL_MIRROR, CELL_WALL, createMirrorState, normalize } from './core/mirrors';
+import type { MirrorState } from './core/mirrors';
+import { parseCoord } from './core/coords';
 
 export interface Preset {
   id: string;
   name: string;
   /** ASCII 场地，`#` 实心、`.` 空白；行首空格保留。 */
   rows: string[];
-  counts: PieceCounts;
 }
 
+/** 方块的数量由使用者自己填，所以预设只描述场地形状。 */
 export const PRESETS: Preset[] = [
   {
+    id: 'rect-4x8',
+    name: '4×8 矩形',
+    rows: ['####', '####', '####', '####', '####', '####', '####', '####'],
+  },
+  {
     id: 'cross-8x8',
-    name: '十字形 · 中心 4×4 + 四臂 4×2（12 块）',
+    name: '8×8 十字',
     rows: [
       '..####..',
       '..####..',
@@ -24,19 +29,20 @@ export const PRESETS: Preset[] = [
       '..####..',
       '..####..',
     ],
-    counts: createPieceCounts({ I: 1, L: 2, Lr: 1, Z: 2, Zr: 2, T: 4 }),
   },
   {
-    id: 'square-4x4',
-    name: '4×4 正方形（4 块）',
-    rows: ['####', '####', '####', '####'],
-    counts: createPieceCounts({ L: 2, Lr: 2 }),
-  },
-  {
-    id: 'rect-8x4',
-    name: '8×4 矩形（8 块）',
-    rows: ['########', '########', '########', '########'],
-    counts: createPieceCounts({ I: 1, L: 1, Lr: 1, Z: 1, Zr: 1, O: 1, T: 2 }),
+    id: 'blank-8x8',
+    name: '自定义（8×8）',
+    rows: [
+      '########',
+      '########',
+      '########',
+      '########',
+      '########',
+      '########',
+      '########',
+      '########',
+    ],
   },
 ];
 
@@ -220,31 +226,72 @@ export function findGemPreset(id: string): GemPreset | null {
 export interface MirrorPreset {
   id: string;
   name: string;
-  rows: string[];
-  entrySide: Side;
-  entryIndex: number;
-  exitSide: Side;
-  exitIndex: number;
+  w: number;
+  h: number;
+  /** 入口 / 出口坐标，如 `'C9'`。最外圈其余格子自动是墙。 */
+  entry: string;
+  exit: string;
+  mirrors: string[];
+  walls: string[];
+  /** 选中后直接求解。 */
+  autoSolve: boolean;
 }
 
 export const MIRROR_PRESETS: MirrorPreset[] = [
   {
-    id: 'classic-7x7',
-    name: '7×7 经典（底边倒数第三格 → 顶边第二格）',
-    rows: ['MMW-M-M', 'M-----M', '---MM--', 'WW--W-W', '----M-M', 'MM-M---', 'M-M--MM'],
-    entrySide: 'bottom',
-    entryIndex: 4,
-    exitSide: 'top',
-    exitIndex: 1,
+    id: 'blank-5x5',
+    name: '5×5 空白',
+    w: 5,
+    h: 5,
+    entry: 'C5',
+    exit: 'C1',
+    mirrors: [],
+    walls: [],
+    autoSolve: false,
   },
   {
-    id: 'simple-6x5',
-    name: '6×5 入门（两面镜子）',
-    rows: ['------', '------', 'M-M---', '------', '------'],
-    entrySide: 'bottom',
-    entryIndex: 0,
-    exitSide: 'top',
-    exitIndex: 2,
+    id: 'blank-7x7',
+    name: '7×7 空白',
+    w: 7,
+    h: 7,
+    entry: 'D7',
+    exit: 'D1',
+    mirrors: [],
+    walls: [],
+    autoSolve: false,
+  },
+  {
+    id: 'blank-9x9',
+    name: '9×9 空白',
+    w: 9,
+    h: 9,
+    entry: 'E9',
+    exit: 'E1',
+    mirrors: [],
+    walls: [],
+    autoSolve: false,
+  },
+  {
+    id: 'puzzle-9x9-a',
+    name: '9×9 谜题一（必有解）',
+    w: 9,
+    h: 9,
+    entry: 'C9',
+    exit: 'G1',
+    mirrors: ['B2', 'B3', 'B5', 'B6', 'B8', 'C8', 'D2', 'D4', 'D7', 'E5', 'F7', 'F8', 'G2', 'G7', 'H2', 'H3', 'H5', 'H8'],
+    walls: ['B4', 'E2', 'E4', 'G4', 'G6', 'H4'],
+    autoSolve: true,
+  },
+  {
+    id: 'puzzle-9x9-b',
+    name: '9×9 谜题二（必有解）',
+    w: 9,
+    h: 9,
+    entry: 'B9',
+    exit: 'H1',
+    mirrors: ['B2', 'B6', 'B8', 'C2', 'C4', 'C8', 'D2', 'D6', 'E3', 'E8', 'F2', 'F7', 'G4', 'H2', 'H3', 'H6', 'H7'],
+    walls: ['C6', 'E2', 'E5', 'H5'],
+    autoSolve: true,
   },
 ];
 
@@ -253,4 +300,32 @@ export function findMirrorPreset(id: string): MirrorPreset | null {
     if (MIRROR_PRESETS[i].id === id) return MIRROR_PRESETS[i];
   }
   return null;
+}
+
+/** 把按坐标描述的预设展开成棋盘状态。 */
+export function mirrorPresetState(preset: MirrorPreset): MirrorState {
+  const state = createMirrorState(preset.w, preset.h);
+  const entry = parseCoord(preset.entry);
+  const exit = parseCoord(preset.exit);
+  if (entry) {
+    state.entryX = entry.x;
+    state.entryY = entry.y;
+  }
+  if (exit) {
+    state.exitX = exit.x;
+    state.exitY = exit.y;
+  }
+  const marks: { list: string[]; value: number }[] = [
+    { list: preset.mirrors, value: CELL_MIRROR },
+    { list: preset.walls, value: CELL_WALL },
+  ];
+  for (let m = 0; m < marks.length; m++) {
+    for (let i = 0; i < marks[m].list.length; i++) {
+      const coord = parseCoord(marks[m].list[i]);
+      if (!coord) continue;
+      if (coord.x <= 0 || coord.y <= 0 || coord.x >= state.w - 1 || coord.y >= state.h - 1) continue;
+      state.cells[coord.y * state.w + coord.x] = marks[m].value;
+    }
+  }
+  return normalize(state);
 }

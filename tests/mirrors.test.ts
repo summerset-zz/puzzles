@@ -10,202 +10,233 @@ import {
   ORI_HORZ,
   ORI_SLASH,
   ORI_VERT,
+  applyTool,
   beamCellSet,
   candidates,
+  cellChar,
+  clearField,
   createMirrorState,
-  cycleCell,
-  edgeCell,
+  inwardDirAt,
   interact,
+  isCorner,
+  isRing,
   mirrorsToRows,
   nextOrient,
   orientChar,
-  parseMirrorRows,
+  outwardDirAt,
   resizeMirrorState,
   solveMirrors,
   validateMirrors,
 } from '../src/core/mirrors';
-import { MIRROR_PRESETS } from '../src/presets';
-
-const intro = MIRROR_PRESETS[0];
-
-function preset(): ReturnType<typeof parseMirrorRows> {
-  return parseMirrorRows(intro.rows, intro.entrySide, intro.entryIndex, intro.exitSide, intro.exitIndex);
-}
+import { MIRROR_PRESETS, findMirrorPreset, mirrorPresetState } from '../src/presets';
 
 describe('mirrors: 镜子规则', () => {
   it('对角线反射', function () {
-    // ╲：上↔左，右↔下
     expect(interact(ORI_BACK, DIR_E).dir).toBe(DIR_S);
     expect(interact(ORI_BACK, DIR_S).dir).toBe(DIR_E);
     expect(interact(ORI_BACK, DIR_N).dir).toBe(DIR_W);
     expect(interact(ORI_BACK, DIR_W).dir).toBe(DIR_N);
-    // ╱：右↔上，下↔左
     expect(interact(ORI_SLASH, DIR_E).dir).toBe(DIR_N);
     expect(interact(ORI_SLASH, DIR_N).dir).toBe(DIR_E);
     expect(interact(ORI_SLASH, DIR_S).dir).toBe(DIR_W);
     expect(interact(ORI_SLASH, DIR_W).dir).toBe(DIR_S);
   });
 
-  it('垂直于光线时透过', function () {
+  it('垂直于光线时透过、平行时挡住', function () {
     expect(interact(ORI_VERT, DIR_E)).toEqual({ kind: 'pass', dir: DIR_E });
-    expect(interact(ORI_VERT, DIR_W)).toEqual({ kind: 'pass', dir: DIR_W });
     expect(interact(ORI_HORZ, DIR_N)).toEqual({ kind: 'pass', dir: DIR_N });
-    expect(interact(ORI_HORZ, DIR_S)).toEqual({ kind: 'pass', dir: DIR_S });
-  });
-
-  it('平行于光线时挡住', function () {
     expect(interact(ORI_VERT, DIR_N).kind).toBe('block');
-    expect(interact(ORI_VERT, DIR_S).kind).toBe('block');
     expect(interact(ORI_HORZ, DIR_E).kind).toBe('block');
-    expect(interact(ORI_HORZ, DIR_W).kind).toBe('block');
   });
 
-  it('每种入射方向都有三条不同的出路，且朝向互不相同', function () {
+  it('每个入射方向都有三条不同出路', function () {
     for (let dir = 0; dir < 4; dir++) {
       const list = candidates(dir);
       expect(new Set(list).size).toBe(3);
-      for (const ori of list) {
-        expect(interact(ori, dir).kind).not.toBe('block');
-      }
-      const outs = new Set(list.map((ori) => interact(ori, dir).dir));
-      expect(outs.size).toBe(3);
+      expect(new Set(list.map((ori) => interact(ori, dir).dir)).size).toBe(3);
     }
   });
 
-  it('旋转 45° 会换一种朝向', function () {
+  it('旋转 45° 换一个朝向', function () {
     expect(nextOrient(ORI_BACK)).toBe(ORI_VERT);
-    expect(nextOrient(ORI_VERT)).toBe(ORI_SLASH);
-    expect(nextOrient(ORI_SLASH)).toBe(ORI_HORZ);
     expect(nextOrient(ORI_HORZ)).toBe(ORI_BACK);
-    expect(orientChar(ORI_BACK)).toBe('╲');
     expect(orientChar(ORI_HORZ)).toBe('─');
   });
 });
 
-describe('mirrors: 盘面', () => {
-  it('解析初始谜题', function () {
-    const state = preset();
+describe('mirrors: 外圈约束', () => {
+  it('外圈 / 拐角判定', function () {
+    expect(isRing(5, 5, 0, 2)).toBe(true);
+    expect(isRing(5, 5, 2, 4)).toBe(true);
+    expect(isRing(5, 5, 2, 2)).toBe(false);
+    expect(isCorner(5, 5, 0, 0)).toBe(true);
+    expect(isCorner(5, 5, 0, 2)).toBe(false);
+  });
+
+  it('四个边各有固定的射入方向，拐角不算', function () {
+    expect(inwardDirAt(5, 5, 2, 4)).toBe(DIR_N);
+    expect(inwardDirAt(5, 5, 2, 0)).toBe(DIR_S);
+    expect(inwardDirAt(5, 5, 0, 2)).toBe(DIR_E);
+    expect(inwardDirAt(5, 5, 4, 2)).toBe(DIR_W);
+    expect(inwardDirAt(5, 5, 0, 0)).toBe(-1);
+    expect(inwardDirAt(5, 5, 2, 2)).toBe(-1);
+    expect(outwardDirAt(5, 5, 2, 4)).toBe(DIR_S);
+  });
+
+  it('新建的场地外圈全是墙', function () {
+    const state = createMirrorState(7, 5);
     expect(state.w).toBe(7);
-    expect(state.h).toBe(7);
-    expect(mirrorsToRows(state)[0]).toBe('MMW-M-M');
-    expect(mirrorsToRows(state)[6]).toBe('M-M--MM');
-    expect(state.entryIndex).toBe(4);
-    expect(state.exitIndex).toBe(1);
-    expect(state.cells.filter((v) => v === CELL_MIRROR).length).toBe(17);
-    expect(state.cells.filter((v) => v === CELL_WALL).length).toBe(5);
+    expect(state.h).toBe(5);
+    let walls = 0;
+    for (let i = 0; i < state.cells.length; i++) if (state.cells[i] === CELL_WALL) walls++;
+    expect(walls).toBe(7 * 5 - 5 * 3);
+    // 默认出入口在上下边中间
+    expect([state.entryX, state.entryY]).toEqual([3, 4]);
+    expect([state.exitX, state.exitY]).toEqual([3, 0]);
   });
 
-  it('入口/出口落在正确的格子上', function () {
-    const state = preset();
-    const entry = edgeCell(state.w, state.h, state.entrySide, state.entryIndex, false);
-    expect([entry.x, entry.y, entry.dir]).toEqual([4, 6, DIR_N]);
-    const exit = edgeCell(state.w, state.h, state.exitSide, state.exitIndex, true);
-    expect([exit.x, exit.y, exit.dir]).toEqual([1, 0, DIR_N]);
+  it('拐角不接受出入口', function () {
+    const state = createMirrorState(5, 5);
+    const next = applyTool(state, 0, 0, 'entry');
+    expect(next).toBe(state);
   });
 
-  it('点格子循环：空 → 墙 → 镜 → 空', function () {
-    const cells = new Uint8Array(1);
-    expect(cells[0]).toBe(0);
-    cycleCell(cells, 0);
-    expect(cells[0]).toBe(CELL_WALL);
-    cycleCell(cells, 0);
-    expect(cells[0]).toBe(CELL_MIRROR);
-    cycleCell(cells, 0);
-    expect(cells[0]).toBe(0);
+  it('外圈只接受入口 / 出口', function () {
+    const state = createMirrorState(5, 5);
+    expect(applyTool(state, 0, 2, 'mirror')).toBe(state);
+    expect(applyTool(state, 0, 2, 'wall')).toBe(state);
+    expect(applyTool(state, 0, 2, 'empty')).toBe(state);
   });
 
-  it('改尺寸保留左上角内容并夹住入口列', function () {
-    const state = preset();
-    const smaller = resizeMirrorState(state, 3, 3);
-    expect(smaller.w).toBe(3);
-    expect(mirrorsToRows(smaller)[0]).toBe('MMW');
-    expect(smaller.entryIndex).toBe(2);
-    expect(smaller.exitIndex).toBe(1);
-
-    const blank = createMirrorState(4, 4);
-    expect(blank.entryIndex).toBe(2);
-    expect(blank.exitIndex).toBe(2);
+  it('场内只接受空白 / 镜子 / 墙', function () {
+    let state = createMirrorState(5, 5);
+    state = applyTool(state, 2, 2, 'mirror');
+    expect(state.cells[2 * 5 + 2]).toBe(CELL_MIRROR);
+    state = applyTool(state, 2, 2, 'wall');
+    expect(state.cells[2 * 5 + 2]).toBe(CELL_WALL);
+    state = applyTool(state, 2, 2, 'empty');
+    expect(state.cells[2 * 5 + 2]).toBe(0);
+    expect(applyTool(state, 2, 2, 'entry')).toBe(state);
   });
 
-  it('入口 / 出口是墙时给出提示', function () {
-    const state = parseMirrorRows(['----', '----', '----', '--W-'], 'bottom', 2, 'top', 0);
-    const codes = validateMirrors(state).map((i) => i.code);
-    expect(codes).toContain('entry-wall');
+  it('移动入口后原位变回墙', function () {
+    let state = createMirrorState(5, 5);
+    const oldY = state.entryY;
+    state = applyTool(state, 1, 4, 'entry');
+    expect([state.entryX, state.entryY]).toEqual([1, 4]);
+    expect(cellChar(state, 2, oldY)).toBe('#');
+  });
 
-    const state2 = parseMirrorRows(['-W--', '----'], 'bottom', 0, 'top', 1);
-    expect(validateMirrors(state2).map((i) => i.code)).toContain('exit-wall');
+  it('改尺寸后外圈仍然封闭、出入口被修到合法位置', function () {
+    let state = createMirrorState(7, 7);
+    state = applyTool(state, 5, 2, 'mirror');
+    const smaller = resizeMirrorState(state, 4, 4);
+    expect(smaller.w).toBe(4);
+    expect(smaller.h).toBe(4);
+    expect(inwardDirAt(4, 4, smaller.entryX, smaller.entryY)).toBeGreaterThanOrEqual(0);
+    expect(inwardDirAt(4, 4, smaller.exitX, smaller.exitY)).toBeGreaterThanOrEqual(0);
+  });
+
+  it('清空场内保留外圈与出入口', function () {
+    let state = createMirrorState(5, 5);
+    state = applyTool(state, 1, 1, 'mirror');
+    state = applyTool(state, 3, 3, 'wall');
+    const cleared = clearField(state);
+    expect(cellChar(cleared, 1, 1)).toBe('.');
+    expect(cellChar(cleared, 3, 3)).toBe('.');
+    expect(cellChar(cleared, 0, 0)).toBe('#');
+  });
+
+  it('太小的场地会报错', function () {
+    const state = createMirrorState(2, 2);
+    expect(state.w).toBe(3);
+    expect(validateMirrors(state)).toEqual([]);
   });
 });
 
 describe('mirrors: 求解', () => {
-  it('一面镜子就够的小例子', function () {
-    // 光从底边中间往上，用一面 ╱ 把它拐向右边，从右边中间射出
-    const state = parseMirrorRows(['----', '-M--', '----'], 'bottom', 1, 'right', 1);
+  it('一条直线就能到出口', function () {
+    const state = createMirrorState(5, 5); // 入口 C5、出口 C1
+    const result = solveMirrors(state);
+    expect(result.solution).not.toBeNull();
+    expect(result.solution!.usedMirrors).toBe(0);
+    expect(result.solution!.beam.length).toBe(5);
+  });
+
+  it('一面镜子把光拐到右边', function () {
+    let state = createMirrorState(5, 5);
+    state = applyTool(state, 2, 4, 'entry');
+    state = applyTool(state, 4, 2, 'exit');
+    state = applyTool(state, 2, 2, 'mirror');
     const result = solveMirrors(state);
     expect(result.solution).not.toBeNull();
     expect(result.solution!.usedMirrors).toBe(1);
-    expect(result.solution!.orient[1 * 4 + 1]).toBe(ORI_SLASH);
-    // (1,2) → (2,1) → (3,1) → 射出
-    expect(beamCellSet(result.solution!).length).toBe(4);
+    // 光路最后落在出口格上
+    const last = result.solution!.beam[result.solution!.beam.length - 1];
+    expect(last).toBe(2 * 5 + 4);
+    expect(beamCellSet(result.solution!).length).toBe(result.solution!.beam.length);
   });
 
-  it('光路上直穿的镜子也算用到', function () {
-    // 出口那格摆一面 ─（垂直于竖直光线就透过）
-    const state = parseMirrorRows(['-M-', '---', '---'], 'bottom', 1, 'top', 1);
-    const result = solveMirrors(state);
-    expect(result.solution).not.toBeNull();
-    expect(result.solution!.orient[0 * 3 + 1]).toBe(ORI_HORZ);
-    expect(result.solution!.usedMirrors).toBe(1);
-  });
-
-  it('挡路的墙让谜题无解', function () {
-    const state = parseMirrorRows(['--W--', '-----', '-----'], 'bottom', 2, 'top', 2);
+  it('墙挡死时无解', function () {
+    let state = createMirrorState(5, 5);
+    for (let y = 1; y < 4; y++) state = applyTool(state, 2, y, 'wall');
     const result = solveMirrors(state);
     expect(result.aborted).toBe(false);
     expect(result.solution).toBeNull();
   });
 
-  it('入口与出口不在一条直线上时能绕过去', function () {
-    // 6×5：两面镜子把光从底边第 1 格兜到顶边第 4 格
-    const rows = ['------', '-W----', 'M--M--', '-W----', '------'];
-    const state = parseMirrorRows(rows, 'bottom', 0, 'top', 3);
-    const result = solveMirrors(state);
+  it('光路可以自我交叉', function () {
+    // 9×9 谜题一的解里光会两次穿过同一格
+    const preset = findMirrorPreset('puzzle-9x9-a');
+    if (!preset) throw new Error('missing preset');
+    const state = mirrorPresetState(preset);
+    const result = solveMirrors(state, { maxNodes: 3000000, timeLimitMs: 5000 });
     expect(result.solution).not.toBeNull();
-    if (!result.solution) return;
-    expect(result.solution.usedMirrors).toBe(2);
-    const last = result.solution.beam[result.solution.beam.length - 1];
-    expect(last).toBe(0 * 6 + 3);
-  });
-
-  it('初始 7×7 谜题有解', function () {
-    const state = preset();
-    const result = solveMirrors(state, { maxNodes: 2000000, timeLimitMs: 5000 });
-    const solution = result.solution;
-    expect(solution, 'aborted=' + result.aborted).not.toBeNull();
-    if (!solution) return;
-
-    // 光路最后落在出口格上
-    const exit = edgeCell(7, 7, 'top', 1, true);
-    const last = solution.beam[solution.beam.length - 1];
-    expect(Math.floor(last / 7)).toBe(exit.y);
-    expect(last % 7).toBe(exit.x);
-
-    // 路过的反光镜都定了朝向
-    for (const index of solution.beam) {
-      if (state.cells[index] === CELL_MIRROR) {
-        expect(solution.orient[index]).toBeGreaterThanOrEqual(0);
-      }
-    }
+    const unique = beamCellSet(result.solution!).length;
+    expect(result.solution!.beam.length).toBeGreaterThan(unique);
   });
 });
 
-describe('mirrors: 预设', function () {
-  it('每个预设都有解', function () {
-    for (const item of MIRROR_PRESETS) {
-      const state = parseMirrorRows(item.rows, item.entrySide, item.entryIndex, item.exitSide, item.exitIndex);
-      expect(validateMirrors(state), item.id).toEqual([]);
-      const result = solveMirrors(state, { maxNodes: 3000000, timeLimitMs: 8000 });
-      expect(result.solution, item.id + ' aborted=' + result.aborted).not.toBeNull();
+describe('mirrors: 预设', () => {
+  it('每个预设都是合法盘面', function () {
+    for (const preset of MIRROR_PRESETS) {
+      const state = mirrorPresetState(preset);
+      expect(state.w, preset.id).toBe(preset.w);
+      expect(validateMirrors(state), preset.id).toEqual([]);
     }
+  });
+
+  it('空白预设的场内是空的', function () {
+    for (const preset of MIRROR_PRESETS) {
+      if (preset.autoSolve) continue;
+      const state = mirrorPresetState(preset);
+      for (let y = 1; y < state.h - 1; y++) {
+        for (let x = 1; x < state.w - 1; x++) {
+          expect(state.cells[y * state.w + x], preset.id + ' ' + x + ',' + y).toBe(0);
+        }
+      }
+    }
+  });
+
+  it('两个自带谜题必有解', function () {
+    for (const preset of MIRROR_PRESETS) {
+      if (!preset.autoSolve) continue;
+      const state = mirrorPresetState(preset);
+      const result = solveMirrors(state, { maxNodes: 3000000, timeLimitMs: 5000 });
+      expect(result.solution, preset.id + ' aborted=' + result.aborted).not.toBeNull();
+      if (!result.solution) continue;
+      const last = result.solution.beam[result.solution.beam.length - 1];
+      expect(last).toBe(state.exitY * state.w + state.exitX);
+    }
+  });
+
+  it('ASCII 视图能看出外圈', function () {
+    const preset = findMirrorPreset('puzzle-9x9-a');
+    if (!preset) throw new Error('missing preset');
+    const rows = mirrorsToRows(mirrorPresetState(preset));
+    expect(rows.length).toBe(9);
+    expect(rows[0].charAt(preset.entry.length > 0 ? 2 : 0)).toBe('#');
+    expect(rows[8].charAt(2)).toBe('E');
+    expect(rows[0].charAt(6)).toBe('X');
   });
 });

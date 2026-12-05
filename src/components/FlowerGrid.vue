@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import BoardFrame from './BoardFrame.vue';
 import type { FlowerSolution, FlowerState } from '../core/flowers';
 import { FLOWER_COLORS } from '../palette';
 
@@ -14,7 +15,7 @@ const props = withDefaults(
     editable?: boolean;
     cellSize?: number;
   }>(),
-  { solution: null, editable: true, cellSize: 30 }
+  { solution: null, editable: true, cellSize: 42 }
 );
 
 const emit = defineEmits<{
@@ -135,7 +136,8 @@ function onClick(index: number): void {
 </script>
 
 <template>
-  <div class="wwps-fboard">
+  <BoardFrame :cols="state.board.w" :rows="state.board.h" :cell-size="cellSize" :pad="PAD" :gap="GAP">
+    <div class="wwps-fboard">
     <div
       class="wwps-flowergrid"
       :class="{ 'wwps-flowergrid--editable': editable }"
@@ -174,5 +176,6 @@ function onClick(index: number): void {
         </text>
       </g>
     </svg>
-  </div>
+    </div>
+  </BoardFrame>
 </template>

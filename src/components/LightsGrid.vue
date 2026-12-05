@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import BoardFrame from './BoardFrame.vue';
 import type { LightsState } from '../core/lights';
 
 const props = withDefaults(
@@ -9,7 +10,7 @@ const props = withDefaults(
     editable?: boolean;
     cellSize?: number;
   }>(),
-  { presses: null, editable: true, cellSize: 28 }
+  { presses: null, editable: true, cellSize: 42 }
 );
 
 const emit = defineEmits<{
@@ -45,19 +46,21 @@ function onClick(index: number): void {
 </script>
 
 <template>
-  <div
-    class="wwps-lightgrid"
-    :class="{ 'wwps-lightgrid--editable': editable }"
-    :style="{ gridTemplateColumns: 'repeat(' + state.board.w + ', ' + size + 'px)' }"
-  >
+  <BoardFrame :cols="state.board.w" :rows="state.board.h" :cell-size="size" :pad="6" :gap="3">
     <div
-      v-for="i in total"
-      :key="i"
-      :class="cellClass(i - 1)"
-      :style="{ width: size + 'px', height: size + 'px' }"
-      @click="onClick(i - 1)"
+      class="wwps-lightgrid"
+      :class="{ 'wwps-lightgrid--editable': editable }"
+      :style="{ gridTemplateColumns: 'repeat(' + state.board.w + ', ' + size + 'px)' }"
     >
-      <span v-if="order[i - 1]" class="wwps-press-mark">{{ order[i - 1] }}</span>
+      <div
+        v-for="i in total"
+        :key="i"
+        :class="cellClass(i - 1)"
+        :style="{ width: size + 'px', height: size + 'px' }"
+        @click="onClick(i - 1)"
+      >
+        <span v-if="order[i - 1]" class="wwps-press-mark">{{ order[i - 1] }}</span>
+      </div>
     </div>
-  </div>
+  </BoardFrame>
 </template>

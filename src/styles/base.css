@@ -380,6 +380,63 @@ a {
   width: 68px;
 }
 
+/* ---- 棋盘外框：坐标标尺 + 鼠标位置读数 ---- */
+
+.wwps-frame {
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: auto auto;
+  width: max-content;
+  max-width: 100%;
+  column-gap: 6px;
+}
+
+.wwps-frame-corner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 20px;
+  font: 10px/1 ui-monospace, SFMono-Regular, Consolas, monospace;
+  letter-spacing: 0.02em;
+  color: var(--pz-accent);
+  background: var(--pz-panel-deep);
+  border: 1px solid var(--pz-border);
+  border-radius: 4px;
+}
+
+.wwps-frame-corner--idle {
+  color: var(--pz-text-muted);
+}
+
+.wwps-frame-cols {
+  display: flex;
+  align-items: flex-end;
+}
+
+.wwps-frame-col {
+  flex: 0 0 auto;
+  text-align: center;
+  font: 11px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace;
+  color: var(--pz-text-muted);
+}
+
+.wwps-frame-rows {
+  display: flex;
+  flex-direction: column;
+  padding-right: 2px;
+}
+
+.wwps-frame-row {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 22px;
+  font: 11px/1 ui-monospace, SFMono-Regular, Consolas, monospace;
+  color: var(--pz-text-muted);
+}
+
 /* ---- 场地网格 ---- */
 
 .wwps-grid {
@@ -417,29 +474,81 @@ a {
   border-color: transparent;
 }
 
-/* 解法：每个方块画成一整块连续形状，靠细缝分开相邻方块 */
-.wwps-packsol {
-  display: block;
+/* 解法直接画在原盘面上 */
+.wwps-pkboard {
+  position: relative;
+  width: max-content;
 }
 
-.wwps-packsol-field {
-  fill: var(--pz-cell-on);
-  stroke: var(--pz-cell-on-border);
-  stroke-width: 1.5;
+.wwps-pkoverlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  overflow: visible;
 }
 
-.wwps-packsol-piece {
+.wwps-pkpiece {
   stroke: var(--pz-panel-deep);
   stroke-width: 2.5;
   stroke-linejoin: miter;
 }
 
-.wwps-packsol-label {
+.wwps-pklabel {
   fill: var(--pz-bg-deep);
   opacity: 0.55;
   font-weight: 700;
   font-family: inherit;
   pointer-events: none;
+}
+
+.wwps-pkboard--solved .wwps-cell {
+  background: transparent;
+  border-color: transparent;
+}
+
+/* 方块数量：− 数字 + */
+.wwps-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.wwps-stepper .wwps-btn {
+  width: 26px;
+  padding: 0;
+  text-align: center;
+  line-height: 22px;
+}
+
+.wwps-stepper-value {
+  min-width: 26px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--pz-text);
+}
+
+/* 配平进度条 */
+.wwps-progress {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--pz-panel-deep);
+  border: 1px solid var(--pz-border);
+  overflow: hidden;
+}
+
+.wwps-progress-fill {
+  height: 100%;
+  background: var(--pz-warn);
+  transition: width 0.12s ease;
+}
+
+.wwps-progress--exact .wwps-progress-fill {
+  background: var(--pz-ok);
+}
+
+.wwps-progress--over .wwps-progress-fill {
+  background: var(--pz-danger);
 }
 
 /* ---- 方块面板 ---- */
@@ -993,8 +1102,32 @@ a {
 }
 
 .wwps-mcell--wall {
-  background: var(--pz-panel-deep);
+  background:
+    repeating-linear-gradient(
+      45deg,
+      color-mix(in srgb, var(--pz-border) 85%, transparent) 0 3px,
+      transparent 3px 9px
+    ),
+    var(--pz-panel-deep);
   border-color: var(--pz-border-strong);
+}
+
+/* 最外圈：整条实心边框，视觉上把场地围起来 */
+.wwps-mcell--ring {
+  background: var(--pz-panel-deep);
+  border-color: var(--pz-border);
+}
+
+.wwps-mcell-mark {
+  stroke: none;
+}
+
+.wwps-mcell-mark--entry {
+  fill: var(--pz-water-border);
+}
+
+.wwps-mcell-mark--exit {
+  fill: var(--pz-ok);
 }
 
 .wwps-mwall {

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import BoardFrame from './BoardFrame.vue';
 import { colorCss } from '../core/gems';
 import type { GemState } from '../core/gems';
 
@@ -11,7 +12,7 @@ const props = withDefaults(
     editable?: boolean;
     cellSize?: number;
   }>(),
-  { cells: null, editable: true, cellSize: 46 }
+  { cells: null, editable: true, cellSize: 42 }
 );
 
 const emit = defineEmits<{
@@ -47,13 +48,15 @@ function onClick(index: number): void {
 </script>
 
 <template>
-  <div
-    class="wwps-gemgrid"
-    :class="{ 'wwps-gemgrid--editable': editable }"
-    :style="{ gridTemplateColumns: 'repeat(' + state.w + ', ' + cellSize + 'px)' }"
-  >
-    <div v-for="i in total" :key="i" :class="cellClass(i - 1)" :style="cellStyle(i - 1)" @click="onClick(i - 1)">
-      <span class="wwps-gem" />
+  <BoardFrame :cols="state.w" :rows="state.h" :cell-size="cellSize" :pad="8" :gap="4">
+    <div
+      class="wwps-gemgrid"
+      :class="{ 'wwps-gemgrid--editable': editable }"
+      :style="{ gridTemplateColumns: 'repeat(' + state.w + ', ' + cellSize + 'px)' }"
+    >
+      <div v-for="i in total" :key="i" :class="cellClass(i - 1)" :style="cellStyle(i - 1)" @click="onClick(i - 1)">
+        <span class="wwps-gem" />
+      </div>
     </div>
-  </div>
+  </BoardFrame>
 </template>

@@ -1,17 +1,16 @@
 /**
  * 反光镜（mirror / laser）。
  *
- * 规则：
- * - 场地是矩形，每格是：空白 / 墙 / 镜子。
- * - 入口与出口都在场地边缘，光从入口射进场地，目标是从指定出口射出去。
- * - 镜子可以旋转（45° 一档，共 4 种朝向），不能移动：
- *     ╲  ╱   —— 对角线：光被反射
- *     │  ─   —— 垂直于光线：光直接透过
- *     ─  │   —— 平行于光线：光被挡住
+ * 场地：矩形，**最外一圈永远是墙**，只有入口和出口可以开在这一圈上
+ *（且不能开在四个角）。所以描述一个场景时只需要给出：出入口位置、
+ * 场景内部的墙、以及镜子的坐标。
  *
- * 求解：沿着光走，走到反光镜时枚举「左转 / 右转 / 直穿」三条出路
- * （每种出路都唯一对应一个朝向），边走边给镜子定朝向；同一面镜子被
- * 走第二次时沿用已定的朝向。用 (格子, 入射方向) 去重防止绕圈。
+ * 镜子可以转（45° 一档，4 种朝向），不能移动：
+ *   ╲  ╱   对角线：光被反射
+ *   │  ─   垂直于光线：光透过；平行于光线：光被挡住
+ *
+ * 求解：沿光走，遇到镜子时枚举「左转 / 右转 / 直穿」三条出路（每条出路
+ * 唯一确定朝向），边走边定朝向；(格子, 入射方向) 去重防绕圈。
  */
 
 export const CELL_EMPTY = 0;
@@ -26,12 +25,10 @@ export const DIR_W = 3;
 const DX = [0, 1, 0, -1];
 const DY = [-1, 0, 1, 0];
 
-/** 某个方向走的格子偏移，给界面画光路用。 */
 export function dirDelta(dir: number): { dx: number; dy: number } {
   return { dx: DX[dir], dy: DY[dir] };
 }
 
-/** 朝下：按 45° 顺时针旋转的 4 个朝向。 */
 export const ORI_BACK = 0; // ╲
 export const ORI_VERT = 1; // │
 export const ORI_SLASH = 2; // ╱
@@ -47,79 +44,8 @@ export function nextOrient(ori: number): number {
   return (ori + 1) % 4;
 }
 
-export type Side = 'top' | 'bottom' | 'left' | 'right';
-
-export const SIDES: { value: Side; label: string }[] = [
-  { value: 'top', label: '顶边' },
-  { value: 'bottom', label: '底边' },
-  { value: 'left', label: '左边' },
-  { value: 'right', label: '右边' },
-];
-
-export function sideLabel(side: Side): string {
-  for (let i = 0; i < SIDES.length; i++) {
-    if (SIDES[i].value === side) return SIDES[i].label;
-  }
-  return side;
-}
-
-/** 光从这一边射入时的前进方向。 */
-function inwardDir(side: Side): number {
-  if (side === 'bottom') return DIR_N;
-  if (side === 'top') return DIR_S;
-  if (side === 'left') return DIR_E;
-  return DIR_W;
-}
-
-/** 光从这一边射出时的方向。 */
-function outwardDir(side: Side): number {
-  if (side === 'bottom') return DIR_S;
-  if (side === 'top') return DIR_N;
-  if (side === 'left') return DIR_W;
-  return DIR_E;
-}
-
-export interface EdgeCell {
-  x: number;
-  y: number;
-  dir: number;
-}
-
-export function edgeCell(w: number, h: number, side: Side, index: number, outward: boolean): EdgeCell {
-  const dir = outward ? outwardDir(side) : inwardDir(side);
-  if (side === 'bottom') return { x: index, y: h - 1, dir: dir };
-  if (side === 'top') return { x: index, y: 0, dir: dir };
-  if (side === 'left') return { x: 0, y: index, dir: dir };
-  return { x: w - 1, y: index, dir: dir };
-}
-
-/** 这条边上可用的格子数。 */
-export function sideLength(w: number, h: number, side: Side): number {
-  return side === 'top' || side === 'bottom' ? w : h;
-}
-
-export interface MirrorState {
-  w: number;
-  h: number;
-  /** 长度 w*h，值是 CELL_* 常量。 */
-  cells: Uint8Array;
-  entrySide: Side;
-  /** 0 开始；上下边是列号，左右边是行号。 */
-  entryIndex: number;
-  exitSide: Side;
-  exitIndex: number;
-}
-
-export interface MirrorStep {
-  /** 'pass' 直穿，'reflect' 反射，'block' 挡住。 */
-  kind: 'pass' | 'reflect' | 'block';
-  dir: number;
-}
-
-/** 光按 ori 朝向前进方向 dir 射到镜子上的结果。 */
-export function interact(ori: number, dir: number): MirrorStep {
+export function interact(ori: number, dir: number): { kind: 'pass' | 'reflect' | 'block'; dir: number } {
   if (ori === ORI_VERT) {
-    // 竖镜：横着来的光垂直于镜面 → 透过；竖着来的光与之平行 → 挡住
     return dir === DIR_E || dir === DIR_W ? { kind: 'pass', dir: dir } : { kind: 'block', dir: dir };
   }
   if (ori === ORI_HORZ) {
@@ -129,72 +55,86 @@ export function interact(ori: number, dir: number): MirrorStep {
   return { kind: 'reflect', dir: dir ^ 3 };
 }
 
-/** 入射方向为 dir 时，三条出路各自对应的朝向：左转、右转、直穿。 */
+/** 入射方向为 dir 时三条出路各自的朝向：右转、左转、直穿。 */
 export function candidates(dir: number): number[] {
   const horizontal = dir === DIR_E || dir === DIR_W;
   const straight = horizontal ? ORI_VERT : ORI_HORZ;
   return [ORI_BACK, ORI_SLASH, straight];
 }
 
-export function parseMirrorRows(
-  rows: string[],
-  entrySide: Side,
-  entryIndex: number,
-  exitSide: Side,
-  exitIndex: number
-): MirrorState {
-  let w = 0;
-  for (let i = 0; i < rows.length; i++) {
-    if (rows[i].length > w) w = rows[i].length;
-  }
-  if (w === 0) w = 1;
-  const h = rows.length > 0 ? rows.length : 1;
+export type MirrorTool = 'empty' | 'mirror' | 'wall' | 'entry' | 'exit';
 
-  const cells = new Uint8Array(w * h);
-  for (let y = 0; y < h; y++) {
-    const row = rows[y] || '';
-    for (let x = 0; x < w; x++) {
-      const ch = x < row.length ? row.charAt(x).toUpperCase() : '';
-      let value = CELL_EMPTY;
-      if (ch === 'M' || ch === '\u25C7' || ch === '\u25C6') value = CELL_MIRROR;
-      else if (ch === 'W' || ch === '#' || ch === '\u2588') value = CELL_WALL;
-      cells[y * w + x] = value;
-    }
-  }
-  return {
-    w: w,
-    h: h,
-    cells: cells,
-    entrySide: entrySide,
-    entryIndex: entryIndex,
-    exitSide: exitSide,
-    exitIndex: exitIndex,
-  };
+export const MIRROR_TOOLS: { value: MirrorTool; label: string }[] = [
+  { value: 'empty', label: '空白' },
+  { value: 'mirror', label: '镜子' },
+  { value: 'wall', label: '墙' },
+  { value: 'entry', label: '入口' },
+  { value: 'exit', label: '出口' },
+];
+
+export interface MirrorState {
+  w: number;
+  h: number;
+  /** 长度 w*h，值是 CELL_* 常量（外圈固定为墙）。 */
+  cells: Uint8Array;
+  entryX: number;
+  entryY: number;
+  exitX: number;
+  exitY: number;
 }
 
-export function mirrorsToRows(state: MirrorState): string[] {
-  const rows: string[] = [];
-  for (let y = 0; y < state.h; y++) {
-    let row = '';
-    for (let x = 0; x < state.w; x++) {
-      const cell = state.cells[y * state.w + x];
-      row += cell === CELL_WALL ? 'W' : cell === CELL_MIRROR ? 'M' : '-';
-    }
-    rows.push(row);
-  }
-  return rows;
+export const MIN_SIZE = 3;
+
+export function isRing(w: number, h: number, x: number, y: number): boolean {
+  return x === 0 || y === 0 || x === w - 1 || y === h - 1;
+}
+
+export function isCorner(w: number, h: number, x: number, y: number): boolean {
+  return (x === 0 || x === w - 1) && (y === 0 || y === h - 1);
+}
+
+/** 光从这一格射入的方向；不在外圈或位于拐角时返回 -1。 */
+export function inwardDirAt(w: number, h: number, x: number, y: number): number {
+  if (!isRing(w, h, x, y) || isCorner(w, h, x, y)) return -1;
+  if (y === h - 1) return DIR_N;
+  if (y === 0) return DIR_S;
+  if (x === 0) return DIR_E;
+  return DIR_W;
+}
+
+/** 光从这一格射出的方向（和射入相反）。 */
+export function outwardDirAt(w: number, h: number, x: number, y: number): number {
+  const inward = inwardDirAt(w, h, x, y);
+  return inward < 0 ? -1 : inward ^ 2;
+}
+
+function defaultEntry(w: number, h: number): { x: number; y: number } {
+  return { x: Math.floor((w - 1) / 2), y: h - 1 };
+}
+
+function defaultExit(w: number): { x: number; y: number } {
+  return { x: Math.floor((w - 1) / 2), y: 0 };
 }
 
 export function createMirrorState(w: number, h: number): MirrorState {
-  return {
-    w: w,
-    h: h,
-    cells: new Uint8Array(w * h),
-    entrySide: 'bottom',
-    entryIndex: Math.min(w - 1, Math.floor(w / 2)),
-    exitSide: 'top',
-    exitIndex: Math.min(w - 1, Math.floor(w / 2)),
+  const width = Math.max(MIN_SIZE, Math.round(w) || MIN_SIZE);
+  const height = Math.max(MIN_SIZE, Math.round(h) || MIN_SIZE);
+  const state: MirrorState = {
+    w: width,
+    h: height,
+    cells: new Uint8Array(width * height),
+    entryX: 0,
+    entryY: 0,
+    exitX: 0,
+    exitY: 0,
   };
+  const entry = defaultEntry(width, height);
+  const exit = defaultExit(width);
+  state.entryX = entry.x;
+  state.entryY = entry.y;
+  state.exitX = exit.x;
+  state.exitY = exit.y;
+  return normalize(state);
 }
 
 export function cloneMirrorState(state: MirrorState): MirrorState {
@@ -202,29 +142,121 @@ export function cloneMirrorState(state: MirrorState): MirrorState {
     w: state.w,
     h: state.h,
     cells: new Uint8Array(state.cells),
-    entrySide: state.entrySide,
-    entryIndex: state.entryIndex,
-    exitSide: state.exitSide,
-    exitIndex: state.exitIndex,
+    entryX: state.entryX,
+    entryY: state.entryY,
+    exitX: state.exitX,
+    exitY: state.exitY,
   };
 }
 
-export function resizeMirrorState(state: MirrorState, w: number, h: number): MirrorState {
-  const next = createMirrorState(w, h);
-  const cw = w < state.w ? w : state.w;
-  const ch = h < state.h ? h : state.h;
-  for (let y = 0; y < ch; y++) {
-    for (let x = 0; x < cw; x++) next.cells[y * w + x] = state.cells[y * state.w + x];
+/** 把不合法的地方修回来：出入口落在外圈非拐角、外圈除出入口外全是墙。 */
+export function normalize(state: MirrorState): MirrorState {
+  const next = cloneMirrorState(state);
+  const w = next.w;
+  const h = next.h;
+
+  if (inwardDirAt(w, h, next.entryX, next.entryY) < 0) {
+    const entry = defaultEntry(w, h);
+    next.entryX = entry.x;
+    next.entryY = entry.y;
   }
-  next.entrySide = state.entrySide;
-  next.exitSide = state.exitSide;
-  next.entryIndex = Math.min(state.entryIndex, sideLength(w, h, next.entrySide) - 1);
-  next.exitIndex = Math.min(state.exitIndex, sideLength(w, h, next.exitSide) - 1);
+  if (inwardDirAt(w, h, next.exitX, next.exitY) < 0) {
+    const exit = defaultExit(w);
+    next.exitX = exit.x;
+    next.exitY = exit.y;
+  }
+  if (next.entryX === next.exitX && next.entryY === next.exitY) {
+    const exit = defaultExit(w);
+    if (exit.x !== next.entryX || exit.y !== next.entryY) {
+      next.exitX = exit.x;
+      next.exitY = exit.y;
+    } else {
+      const entry = defaultEntry(w, h);
+      next.entryX = entry.x;
+      next.entryY = entry.y;
+    }
+  }
+
+  // 外圈一律是墙；入口 / 出口只是这一圈上的开口，格子本身仍是墙
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (!isRing(w, h, x, y)) continue;
+      next.cells[y * w + x] = CELL_WALL;
+    }
+  }
   return next;
 }
 
-export function cycleCell(cells: Uint8Array, index: number): void {
-  cells[index] = (cells[index] + 1) % 3;
+export function resizeMirrorState(state: MirrorState, w: number, h: number): MirrorState {
+  const width = Math.max(MIN_SIZE, Math.round(w) || MIN_SIZE);
+  const height = Math.max(MIN_SIZE, Math.round(h) || MIN_SIZE);
+  const next: MirrorState = {
+    w: width,
+    h: height,
+    cells: new Uint8Array(width * height),
+    entryX: state.entryX,
+    entryY: state.entryY,
+    exitX: state.exitX,
+    exitY: state.exitY,
+  };
+  const cw = width < state.w ? width : state.w;
+  const ch = height < state.h ? height : state.h;
+  for (let y = 0; y < ch; y++) {
+    for (let x = 0; x < cw; x++) next.cells[y * width + x] = state.cells[y * state.w + x];
+  }
+  return normalize(next);
+}
+
+/** 按工具改一格；不合法的操作原样返回。 */
+export function applyTool(state: MirrorState, x: number, y: number, tool: MirrorTool): MirrorState {
+  if (x < 0 || y < 0 || x >= state.w || y >= state.h) return state;
+  const next = cloneMirrorState(state);
+
+  if (isRing(next.w, next.h, x, y)) {
+    if (isCorner(next.w, next.h, x, y)) return state;
+    if (tool === 'entry') {
+      next.entryX = x;
+      next.entryY = y;
+    } else if (tool === 'exit') {
+      next.exitX = x;
+      next.exitY = y;
+    } else {
+      return state;
+    }
+  } else {
+    const index = y * next.w + x;
+    if (tool === 'empty') next.cells[index] = CELL_EMPTY;
+    else if (tool === 'mirror') next.cells[index] = CELL_MIRROR;
+    else if (tool === 'wall') next.cells[index] = CELL_WALL;
+    else return state;
+  }
+  return normalize(next);
+}
+
+/** 清空场内（保留外圈与出入口）。 */
+export function clearField(state: MirrorState): MirrorState {
+  const next = cloneMirrorState(state);
+  for (let y = 1; y < next.h - 1; y++) {
+    for (let x = 1; x < next.w - 1; x++) next.cells[y * next.w + x] = CELL_EMPTY;
+  }
+  return normalize(next);
+}
+
+export function cellChar(state: MirrorState, x: number, y: number): string {
+  if (x === state.entryX && y === state.entryY) return 'E';
+  if (x === state.exitX && y === state.exitY) return 'X';
+  const cell = state.cells[y * state.w + x];
+  return cell === CELL_WALL ? '#' : cell === CELL_MIRROR ? 'M' : '.';
+}
+
+export function mirrorsToRows(state: MirrorState): string[] {
+  const rows: string[] = [];
+  for (let y = 0; y < state.h; y++) {
+    let row = '';
+    for (let x = 0; x < state.w; x++) row += cellChar(state, x, y);
+    rows.push(row);
+  }
+  return rows;
 }
 
 export interface MirrorIssue {
@@ -234,50 +266,35 @@ export interface MirrorIssue {
 
 export function validateMirrors(state: MirrorState): MirrorIssue[] {
   const issues: MirrorIssue[] = [];
-  const entryLen = sideLength(state.w, state.h, state.entrySide);
-  const exitLen = sideLength(state.w, state.h, state.exitSide);
-
-  if (state.entryIndex < 0 || state.entryIndex >= entryLen) {
-    issues.push({ code: 'bad-entry', message: '入口位置超出这条边的范围。' });
+  if (state.w < MIN_SIZE || state.h < MIN_SIZE) {
+    issues.push({ code: 'too-small', message: '场地至少要是 3×3（外圈是墙）。' });
     return issues;
   }
-  if (state.exitIndex < 0 || state.exitIndex >= exitLen) {
-    issues.push({ code: 'bad-exit', message: '出口位置超出这条边的范围。' });
-    return issues;
+  if (inwardDirAt(state.w, state.h, state.entryX, state.entryY) < 0) {
+    issues.push({ code: 'bad-entry', message: '入口必须在最外圈，且不能放在四个角上。' });
   }
-
-  const entry = edgeCell(state.w, state.h, state.entrySide, state.entryIndex, false);
-  const exit = edgeCell(state.w, state.h, state.exitSide, state.exitIndex, true);
-
-  if (state.cells[entry.y * state.w + entry.x] === CELL_WALL) {
-    issues.push({ code: 'entry-wall', message: '入口那格是墙，光根本进不来。' });
+  if (inwardDirAt(state.w, state.h, state.exitX, state.exitY) < 0) {
+    issues.push({ code: 'bad-exit', message: '出口必须在最外圈，且不能放在四个角上。' });
   }
-  if (state.cells[exit.y * state.w + exit.x] === CELL_WALL) {
-    issues.push({ code: 'exit-wall', message: '出口那格是墙，光出不去。' });
-  }
-  if (entry.x === exit.x && entry.y === exit.y) {
+  if (state.entryX === state.exitX && state.entryY === state.exitY) {
     issues.push({ code: 'same-cell', message: '入口和出口是同一格。' });
   }
   return issues;
 }
 
 export interface MirrorSolution {
-  /** 每格的镜子朝向；0..3 表示解里定下的朝向，-1 表示用不到的镜子。 */
+  /** 每格的镜子朝向；0..3 是解里定下的朝向，-1 表示用不到的镜子。 */
   orient: Int8Array;
   /** 光经过的格子（按顺序，可能重复）。 */
   beam: number[];
-  /** 与 beam 一一对应的出射方向。 */
   beamDirs: number[];
-  /** 光路上用到的镜子数量。 */
   usedMirrors: number;
-  /** 光走的格数。 */
   length: number;
 }
 
 export interface MirrorSolveResult {
   solution: MirrorSolution | null;
   nodes: number;
-  /** 搜索是否自然跑完（跑完且没解 = 真的无解）。 */
   complete: boolean;
   aborted: boolean;
   elapsedMs: number;
@@ -296,12 +313,14 @@ export function solveMirrors(state: MirrorState, options?: MirrorSolveOptions): 
   const w = state.w;
   const h = state.h;
 
-  if (validateMirrors(state).length > 0) {
+  const entryDir = inwardDirAt(w, h, state.entryX, state.entryY);
+  const exitDir = outwardDirAt(w, h, state.exitX, state.exitY);
+  if (entryDir < 0 || exitDir < 0 || validateMirrors(state).length > 0) {
     return { solution: null, nodes: 0, complete: true, aborted: false, elapsedMs: 0 };
   }
 
-  const entry = edgeCell(w, h, state.entrySide, state.entryIndex, false);
-  const exit = edgeCell(w, h, state.exitSide, state.exitIndex, true);
+  const entryIndex = state.entryY * w + state.entryX;
+  const exitIndex = state.exitY * w + state.exitX;
 
   const orient = new Int8Array(w * h);
   orient.fill(-1);
@@ -312,7 +331,22 @@ export function solveMirrors(state: MirrorState, options?: MirrorSolveOptions): 
 
   let nodes = 0;
   let aborted = false;
-  let solved = false;
+
+  function fail(key: number): boolean {
+    delete visited[key];
+    beam.pop();
+    beamDirs.pop();
+    return false;
+  }
+
+  function advance(x: number, y: number, dir: number): boolean {
+    const nx = x + DX[dir];
+    const ny = y + DY[dir];
+    if (nx < 0 || nx >= w || ny < 0 || ny >= h) {
+      return x === state.exitX && y === state.exitY && dir === exitDir;
+    }
+    return enter(nx, ny, dir);
+  }
 
   function enter(x: number, y: number, dir: number): boolean {
     if (nodes >= maxNodes) {
@@ -332,55 +366,37 @@ export function solveMirrors(state: MirrorState, options?: MirrorSolveOptions): 
     beam.push(index);
     beamDirs.push(dir);
 
-    const cell = state.cells[index];
+    const opening = index === entryIndex || index === exitIndex;
+    const cell = opening ? CELL_EMPTY : state.cells[index];
     if (cell === CELL_WALL) return fail(key);
 
-    let outDir = dir;
     if (cell === CELL_MIRROR) {
       const fixed = orient[index];
       if (fixed >= 0) {
         const step = interact(fixed, dir);
         if (step.kind === 'block') return fail(key);
-        outDir = step.dir;
-      } else {
-        const options = candidates(dir);
-        for (let i = 0; i < options.length; i++) {
-          orient[index] = options[i];
-          const step = interact(options[i], dir);
-          if (step.kind !== 'block') {
-            beamDirs[beam.length - 1] = step.dir;
-            if (advance(x, y, step.dir)) return true;
-          }
-          orient[index] = -1;
-        }
+        beamDirs[beam.length - 1] = step.dir;
+        if (advance(x, y, step.dir)) return true;
         return fail(key);
       }
+      const options = candidates(dir);
+      for (let i = 0; i < options.length; i++) {
+        orient[index] = options[i];
+        const step = interact(options[i], dir);
+        if (step.kind !== 'block') {
+          beamDirs[beam.length - 1] = step.dir;
+          if (advance(x, y, step.dir)) return true;
+        }
+        orient[index] = -1;
+      }
+      return fail(key);
     }
 
-    beamDirs[beam.length - 1] = outDir;
-    if (advance(x, y, outDir)) return true;
+    if (advance(x, y, dir)) return true;
     return fail(key);
   }
 
-  function advance(x: number, y: number, dir: number): boolean {
-    const nx = x + DX[dir];
-    const ny = y + DY[dir];
-    if (nx < 0 || nx >= w || ny < 0 || ny >= h) {
-      // 射出棋盘：必须正好从出口出去
-      return x === exit.x && y === exit.y && dir === exit.dir;
-    }
-    return enter(nx, ny, dir);
-  }
-
-  function fail(key: number): boolean {
-    delete visited[key];
-    beam.pop();
-    beamDirs.pop();
-    return false;
-  }
-
-  solved = enter(entry.x, entry.y, entry.dir);
-
+  const solved = enter(state.entryX, state.entryY, entryDir);
   const elapsedMs = Date.now() - started;
 
   if (!solved) {
@@ -413,7 +429,7 @@ export function solveMirrors(state: MirrorState, options?: MirrorSolveOptions): 
   };
 }
 
-/** 光路格子集合，供界面高亮用。 */
+/** 光路格子集合（去重），供界面判断哪些镜子要淡化。 */
 export function beamCellSet(solution: MirrorSolution): number[] {
   const flags: number[] = [];
   const seen: { [index: number]: true } = {};
