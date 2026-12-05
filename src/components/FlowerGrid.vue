@@ -3,7 +3,6 @@ import { computed } from 'vue';
 import BoardFrame from './BoardFrame.vue';
 import type { FlowerSolution, FlowerState } from '../core/flowers';
 import { FLOWER_COLORS } from '../palette';
-
 /** 与 .wwps-flowergrid 的 padding / gap 保持一致。 */
 const PAD = 6;
 const GAP = 3;
@@ -12,10 +11,12 @@ const props = withDefaults(
   defineProps<{
     state: FlowerState;
     solution?: FlowerSolution | null;
+    /** 当前选中的颜色；对应的花会高亮。 */
+    activeColor?: number;
     editable?: boolean;
     cellSize?: number;
   }>(),
-  { solution: null, editable: true, cellSize: 42 }
+  { solution: null, activeColor: -1, editable: true, cellSize: 42 }
 );
 
 const emit = defineEmits<{
@@ -62,6 +63,7 @@ interface FlowerDot {
   color: string;
   label: string;
   fontSize: string;
+  active: boolean;
 }
 
 /** 花：每朵画成实心圆，中间标颜色编号。 */
@@ -78,9 +80,10 @@ const flowers = computed(function (): FlowerDot[] {
       cx: fixed(centerX(i % w)),
       cy: fixed(centerY(Math.floor(i / w))),
       r: radius,
-      color: palette.deep,
-      label: String(color + 1),
+      color: palette.css,
+      label: palette.letter,
       fontSize: (props.cellSize * 0.46).toFixed(1),
+      active: color === props.activeColor,
     });
   }
   return out;
@@ -113,7 +116,7 @@ const lines = computed(function (): FlowerLine[] {
     out.push({
       key: k,
       d: parts.join(' '),
-      color: FLOWER_COLORS[k % FLOWER_COLORS.length].deep,
+      color: FLOWER_COLORS[k % FLOWER_COLORS.length].css,
       width: props.cellSize * 0.26,
     });
   }
@@ -163,7 +166,14 @@ function onClick(index: number): void {
         :stroke-width="line.width"
       />
       <g v-for="flower in flowers" :key="'f' + flower.index">
-        <circle :cx="flower.cx" :cy="flower.cy" :r="flower.r" :fill="flower.color" class="wwps-flower-dot" />
+        <circle
+          :cx="flower.cx"
+          :cy="flower.cy"
+          :r="flower.r"
+          :fill="flower.color"
+          class="wwps-flower-dot"
+          :class="{ 'wwps-flower-dot--active': flower.active }"
+        />
         <text
           :x="flower.cx"
           :y="flower.cy"

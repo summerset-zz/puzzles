@@ -50,11 +50,24 @@ export interface FlowerIssue {
   message: string;
 }
 
-const COLOR_CHARS = '123456789abcdefghi';
+/** 颜色上限：A–L 共 12 种。 */
+export const MAX_FLOWER_COLORS = 12;
+
+const COLOR_LETTERS = 'ABCDEFGHIJKL';
 const WALL_CHARS = ' ._-\u00B7\u00A0\u3000';
 
 function isWallChar(ch: string): boolean {
   return ch.length === 0 || WALL_CHARS.indexOf(ch) >= 0;
+}
+
+/** 颜色字符 → 颜色序号：`A`-`L`（不区分大小写）或不带歧义的 `1`-`9`。 */
+function colorOfChar(ch: string): number {
+  const lower = ch.toLowerCase();
+  if (lower.length !== 1) return -1;
+  const code = lower.charCodeAt(0);
+  if (code >= 49 && code <= 57) return code - 49; // 1..9 → 0..8
+  if (code >= 97 && code <= 108) return code - 97; // a..l → 0..11
+  return -1;
 }
 
 export function createFlowerState(board: Board): FlowerState {
@@ -103,10 +116,7 @@ export function parseFlowerRows(rows: string[]): FlowerState {
       cells[index] = 1;
       playable++;
 
-      const lower = ch.toLowerCase();
-      let colorIndex = COLOR_CHARS.indexOf(lower);
-      // a-i 与 1-9 等价：同一颜色两种写法
-      if (colorIndex >= 9) colorIndex = colorIndex - 9;
+      const colorIndex = colorOfChar(ch);
       if (colorIndex >= 0) colors[index] = colorIndex;
     }
   }
@@ -129,7 +139,7 @@ export function flowersToRows(state: FlowerState, emptyChar?: string, wallChar?:
       if (!state.board.cells[index]) {
         row += wall;
       } else if (state.colors[index] >= 0) {
-        row += COLOR_CHARS.charAt(state.colors[index]);
+        row += COLOR_LETTERS.charAt(state.colors[index]);
       } else {
         row += empty;
       }
@@ -166,14 +176,14 @@ export function resizeFlowerState(state: FlowerState, w: number, h: number): Flo
   };
 }
 
-/** 每种颜色的花数。 */
+/** 每种颜色的花数（固定返回 12 项，方便界面直接拿来显示）。 */
 export function countFlowers(state: FlowerState): number[] {
   const counts: number[] = [];
+  for (let i = 0; i < MAX_FLOWER_COLORS; i++) counts.push(0);
   for (let i = 0; i < state.colors.length; i++) {
     if (!state.board.cells[i]) continue;
     const color = state.colors[i];
-    if (color < 0) continue;
-    while (counts.length <= color) counts.push(0);
+    if (color < 0 || color >= MAX_FLOWER_COLORS) continue;
     counts[color] = counts[color] + 1;
   }
   return counts;
@@ -192,7 +202,9 @@ export function validateFlowerState(state: FlowerState): FlowerIssue[] {
   }
 
   const counts = countFlowers(state);
-  if (counts.length === 0) {
+  let total = 0;
+  for (let color = 0; color < counts.length; color++) total += counts[color];
+  if (total === 0) {
     issues.push({
       level: 'error',
       code: 'no-flowers',
@@ -201,7 +213,7 @@ export function validateFlowerState(state: FlowerState): FlowerIssue[] {
     return issues;
   }
 
-  let total = 0;
+  total = 0;
   let kinds = 0;
   for (let color = 0; color < counts.length; color++) {
     if (counts[color] === 0) continue;
@@ -211,7 +223,7 @@ export function validateFlowerState(state: FlowerState): FlowerIssue[] {
       issues.push({
         level: 'error',
         code: 'flower-count',
-        message: '颜色 ' + String(color + 1) + ' 有 ' + String(counts[color]) + ' 朵花，需要恰好 2 朵。',
+        message: '颜色 ' + COLOR_LETTERS.charAt(color) + ' 有 ' + String(counts[color]) + ' 朵花，需要恰好 2 朵。',
       });
     }
   }

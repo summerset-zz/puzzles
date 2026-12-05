@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { storeToRefs } from 'pinia';
-import { useFlowersStore } from '../../stores/flowers';
-import type { FlowersMode } from '../../stores/flowers';
-import { FLOWER_PRESETS } from '../../presets';
+import { MAX_FLOWER_COLORS } from '../../core/flowers';
 import { FLOWER_COLORS } from '../../palette';
-import { hasFlowerError, validateFlowerState } from '../../core/flowers';
+import { useFlowersStore } from '../../stores/flowers';
+import { FLOWER_PRESETS } from '../../presets';
 import FlowerGrid from '../../components/FlowerGrid.vue';
 import AsciiPanel from '../../components/AsciiPanel.vue';
 import BaseButton from '../../components/ui/BaseButton.vue';
@@ -14,45 +13,10 @@ import BaseInput from '../../components/ui/BaseInput.vue';
 import BaseSelect from '../../components/ui/BaseSelect.vue';
 
 const store = useFlowersStore();
-const { state, presetId, mode, activeColor, fillAll, result, busy, totalFlowers, colorCount } = storeToRefs(store);
+const { state, presetId, tool, activeColor, fillAll, result, busy, counts, totalFlowers, colorCount, locked } =
+  storeToRefs(store);
 
 const showAscii = ref(false);
-
-const issues = computed(function () {
-  return validateFlowerState(state.value);
-});
-
-const invalid = computed(function () {
-  return hasFlowerError(issues.value);
-});
-
-const rows = computed(function () {
-  return store.toRows();
-});
-
-const resultSolution = computed(function () {
-  if (!result.value || result.value.solutions.length === 0) return null;
-  return result.value.solutions[0];
-});
-
-const summary = computed(function () {
-  if (!result.value) return '';
-  const res = result.value;
-  if (res.solutions.length === 0) {
-    if (res.aborted || res.timedOut) {
-      return (
-        '在搜索预算内没有找到解（已搜索 ' +
-        res.nodes +
-        ' 步 / ' +
-        res.elapsedMs +
-        ' ms）。可以试试：减少颜色、缩小场地，或取消「必须填满」。'
-      );
-    }
-    return '这个局面无解。';
-  }
-  const text = '找到解 · 搜索 ' + res.nodes + ' 个节点 · 用时 ' + res.elapsedMs + ' ms';
-  return res.aborted ? text + '（达到搜索预算，不保证最短）' : text;
-});
 
 const presetOptions = computed(function () {
   return FLOWER_PRESETS.map(function (preset) {
@@ -66,11 +30,10 @@ const presetModel = computed({
   },
   set: function (id: string) {
     if (id) store.applyPreset(id);
-    else presetId.value = '';
   },
 });
 
-const boardW = computed({
+const sizeW = computed({
   get: function () {
     return state.value.board.w;
   },
@@ -79,7 +42,7 @@ const boardW = computed({
   },
 });
 
-const boardH = computed({
+const sizeH = computed({
   get: function () {
     return state.value.board.h;
   },
@@ -88,97 +51,126 @@ const boardH = computed({
   },
 });
 
-function onCell(index: number): void {
-  store.toggleCell(index);
-}
+/** 工具按钮：12 种颜色，每个带自己的已摆放数量。 */
+const swatches = computed(function () {
+  const out: { value: number; letter: string; css: string; count: number }[] = [];
+  for (let i = 0; i < MAX_FLOWER_COLORS; i++) {
+    out.push({
+      value: i,
+      letter: FLOWER_COLORS[i].letter,
+      css: FLOWER_COLORS[i].css,
+      count: counts.value[i] || 0,
+    });
+  }
+  return out;
+});
 
-function setMode(next: FlowersMode): void {
-  mode.value = next;
+const rows = computed(function () {
+  return store.toRows();
+});
+
+const solution = computed(function () {
+  if (!result.value) return null;
+  return result.value.solutions.length > 0 ? result.value.solutions[0] : null;
+});
+
+const summary = computed(function () {
+  const res = result.value;
+  if (!res) return '';
+  if (res.solutions.length === 0) {
+    return res.aborted
+      ? '没找到解。搜索预算用完了（' + res.nodes + ' 步 / ' + res.elapsedMs + ' ms），可能还有别的连法。'
+      : '无解：这个摆法下没法让每对花各连一条互不交叉的路径。';
+  }
+  return '找到解 · 搜索 ' + res.nodes + ' 步 · 用时 ' + res.elapsedMs + ' ms';
+});
+
+function onCell(index: number): void {
+  store.paintCell(index);
 }
 
 function loadRows(list: string[]): void {
   store.importRows(list);
 }
 </script>
+
 <template>
   <div class="wwps">
     <div class="wwps-col wwps-col--left">
       <div class="wwps-toolbar">
         <span class="wwps-toolbar-label">预设</span>
-        <BaseSelect v-model="presetModel" :options="presetOptions" placeholder="自定义" />
+        <BaseSelect v-model="presetModel" :options="presetOptions" />
         <span class="wwps-toolbar-label">尺寸</span>
-        <BaseInput v-model="boardW" :min="1" :max="20" />
+        <BaseInput v-model="sizeW" :min="1" :max="20" :disabled="locked" />
         <span class="wwps-toolbar-label">×</span>
-        <BaseInput v-model="boardH" :min="1" :max="20" />
-      </div>
-
-      <div class="wwps-toolbar">
-        <BaseButton :variant="mode === 'shape' ? 'active' : 'default'" @click="setMode('shape')">画场地</BaseButton>
-        <BaseButton :variant="mode === 'flower' ? 'active' : 'default'" @click="setMode('flower')">放花</BaseButton>
-        <BaseButton @click="store.clearFlowers()">清空花</BaseButton>
-        <BaseButton @click="store.clearBoard()">清空场地</BaseButton>
-        <BaseButton @click="store.fillBoard()">填满场地</BaseButton>
+        <BaseInput v-model="sizeH" :min="1" :max="20" :disabled="locked" />
         <BaseButton @click="showAscii = !showAscii">ASCII</BaseButton>
       </div>
 
-      <div class="wwps-palette">
-        <button
-          v-for="(color, i) in FLOWER_COLORS"
-          :key="i"
-          class="wwps-swatch"
-          :class="{ 'wwps-swatch--active': activeColor === i }"
-          type="button"
-          :style="{ backgroundColor: color.deep }"
-          :title="'颜色 ' + (i + 1)"
-          @click="activeColor = i"
-        />
-      </div>
-
       <div class="wwps-editor-host">
-        <FlowerGrid :state="state" editable @cell="onCell" />
+        <FlowerGrid
+          :state="state"
+          :solution="solution"
+          :active-color="tool === 'color' ? activeColor : -1"
+          :editable="!locked"
+          @cell="onCell"
+        />
       </div>
 
       <AsciiPanel
         v-if="showAscii"
         :rows="rows"
-        hint="点号或空格 = 场地外；井号 = 场地内空格；数字 1-9 = 花（也可用字母 a-i）。"
+        hint="A–L 表示 12 种花，`#` 是场地内空格，`.` 或空格是场地外。"
         @load="loadRows"
       />
     </div>
 
     <div class="wwps-col wwps-col--right">
-      <div class="wwps-section-title">状态</div>
-      <div class="wwps-status" :class="invalid ? 'wwps-status--bad' : 'wwps-status--ok'">
-        场地 {{ state.board.playable }} 格 · 花 {{ totalFlowers }} 朵 / {{ colorCount }} 种颜色
-      </div>
-      <ul v-if="issues.length" class="wwps-issues">
-        <li
-          v-for="(issue, i) in issues"
-          :key="i"
-          :class="{ 'wwps-issue--warn': issue.level === 'warn' }"
+      <div class="wwps-section-title">绘制工具</div>
+      <div class="wwps-flower-tools">
+        <button
+          v-for="item in swatches"
+          :key="item.value"
+          class="wwps-flower-tool"
+          :class="{
+            'wwps-flower-tool--active': tool === 'color' && activeColor === item.value,
+            'wwps-flower-tool--full': item.count >= 2,
+          }"
+          :disabled="locked"
+          type="button"
+          @click="store.pickColor(item.value)"
         >
-          {{ issue.message }}
-        </li>
-      </ul>
-      <BaseCheckbox v-model="fillAll">必须填满所有空格（经典 Numberlink）</BaseCheckbox>
+          <span class="wwps-flower-tool-dot" :style="{ background: item.css }" />
+          <span class="wwps-flower-tool-letter">{{ item.letter }}</span>
+          <span class="wwps-flower-tool-count">{{ item.count }}/2</span>
+        </button>
+      </div>
+      <div class="wwps-toolbar">
+        <BaseButton :variant="tool === 'erase' ? 'active' : 'default'" :disabled="locked" @click="store.pickErase()">
+          单点清空
+        </BaseButton>
+        <BaseButton :disabled="locked" @click="store.clearFlowers()">全部清空</BaseButton>
+      </div>
+
+      <div class="wwps-section-title">状态</div>
+      <div class="wwps-status" :class="totalFlowers % 2 === 0 ? 'wwps-status--ok' : 'wwps-status--bad'">
+        场地 {{ state.board.w }} × {{ state.board.h }} · 花 {{ totalFlowers }} 朵 / {{ colorCount }} 种颜色
+      </div>
+      <BaseCheckbox v-model="fillAll" :disabled="locked">必须填满所有空格（经典 Numberlink）</BaseCheckbox>
       <p class="wwps-hint">
-        {{ mode === 'shape' ? '画场地：点击格子把它加入 / 移出场地。' : '放花：先选颜色，再点格子放花；点已有花会移除。' }}
+        选一种颜色再点格子放花，每种颜色最多两朵；点已有的花可以把它摘掉。
+        求解后每条路径画成一条同色粗线，画板和工具会锁定，点「编辑」继续改。
       </p>
       <div class="wwps-actions">
-        <BaseButton variant="primary" :disabled="invalid || busy" @click="store.runSolve()">
-          {{ busy ? '求解中…' : '求解' }}
+        <BaseButton v-if="!locked" variant="primary" :disabled="busy || totalFlowers === 0" @click="store.runSolve()">
+          {{ busy ? '搜索中…' : '求解' }}
         </BaseButton>
+        <BaseButton v-else variant="primary" @click="store.unlock()">编辑</BaseButton>
       </div>
     </div>
 
     <div v-if="result" class="wwps-results">
       <div class="wwps-result-summary">{{ summary }}</div>
-      <template v-if="resultSolution">
-        <div class="wwps-hint">只显示接到通路的路径，其余格子保持原样。</div>
-        <div class="wwps-result-preview">
-          <FlowerGrid :state="state" :solution="resultSolution" :editable="false" />
-        </div>
-      </template>
     </div>
   </div>
 </template>

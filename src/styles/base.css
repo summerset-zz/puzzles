@@ -904,6 +904,70 @@ a {
   stroke-width: 1.5;
 }
 
+/* 当前选中的颜色：已有的花加一圈提示 */
+.wwps-flower-dot--active {
+  stroke: var(--pz-accent);
+  stroke-width: 3;
+}
+
+/* 绘制工具：12 个颜色按钮 */
+.wwps-flower-tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 6px;
+}
+
+.wwps-flower-tool {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--pz-text);
+  background: var(--pz-panel-2);
+  border: 1px solid var(--pz-border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.wwps-flower-tool:hover:not(:disabled) {
+  border-color: var(--pz-border-strong);
+}
+
+.wwps-flower-tool:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.wwps-flower-tool--active {
+  border-color: var(--pz-accent);
+  box-shadow: 0 0 0 1px var(--pz-accent) inset;
+}
+
+.wwps-flower-tool-dot {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+
+.wwps-flower-tool-letter {
+  font-weight: 700;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+.wwps-flower-tool-count {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  color: var(--pz-text-muted);
+}
+
+.wwps-flower-tool--full .wwps-flower-tool-count {
+  color: var(--pz-ok);
+}
+
 .wwps-flower-label {
   fill: var(--pz-text-title);
   font-weight: 700;

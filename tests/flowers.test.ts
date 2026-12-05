@@ -88,17 +88,27 @@ describe('flowers: parse', () => {
   it('解析颜色与场地', () => {
     const state = parseFlowerRows(['1#2', '##1']);
     expect(state.board.playable).toBe(6);
-    expect(countFlowers(state)).toEqual([2, 1]);
+    expect(countFlowers(state).slice(0, 2)).toEqual([2, 1]);
+    expect(countFlowers(state).length).toBe(12);
   });
 
-  it('ASCII 往返一致', () => {
+  it('ASCII 导出统一用字母', () => {
     const state = parseFlowerRows(SNAKE_ROWS);
-    expect(flowersToRows(state)).toEqual(SNAKE_ROWS);
+    const exported = flowersToRows(state);
+    expect(exported[0]).toBe('A######');
+    expect(exported[3]).toBe('B#####B');
+    // 再解析一轮结果不变
+    expect(flowersToRows(parseFlowerRows(exported))).toEqual(exported);
   });
 
   it('字母也能当颜色', () => {
     const state = parseFlowerRows(['a#b', '#ab']);
-    expect(countFlowers(state)).toEqual([2, 2]);
+    expect(countFlowers(state).slice(0, 2)).toEqual([2, 2]);
+  });
+
+  it('支持到 L（第 12 种颜色）', () => {
+    const state = parseFlowerRows(['L##L', '####']);
+    expect(countFlowers(state)[11]).toBe(2);
   });
 });
 

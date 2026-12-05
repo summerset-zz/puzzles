@@ -12,21 +12,27 @@ export const PIECE_COLORS: { [K in PieceKind]: string } = {
 };
 
 export interface FlowerColor {
-  /** 花本身。 */
-  deep: string;
-  /** 连线底色。 */
-  light: string;
+  /** 颜色标识，A–L。 */
+  letter: string;
+  css: string;
 }
 
-/** 花田的 9 种配色（暗色主题：连线用同色暗底 + 亮色文字）。 */
+/** 花田的 12 种配色。 */
 export const FLOWER_COLORS: FlowerColor[] = [
-  { deep: '#c0392b', light: '#4a1d18' },
-  { deep: '#1f6feb', light: '#16325c' },
-  { deep: '#1a7f37', light: '#14361d' },
-  { deep: '#b58105', light: '#40300f' },
-  { deep: '#8250df', light: '#2e1d54' },
-  { deep: '#0f8b8d', light: '#0f3334' },
-  { deep: '#bf3989', light: '#45162f' },
-  { deep: '#8b5e34', light: '#34220f' },
-  { deep: '#4b6584', light: '#1e2733' },
+  { letter: 'A', css: '#e05252' },
+  { letter: 'B', css: '#fbbf24' },
+  { letter: 'C', css: '#52b788' },
+  { letter: 'D', css: '#38bdf8' },
+  { letter: 'E', css: '#a78bfa' },
+  { letter: 'F', css: '#fb923c' },
+  { letter: 'G', css: '#f472b6' },
+  { letter: 'H', css: '#a3e635' },
+  { letter: 'I', css: '#2dd4bf' },
+  { letter: 'J', css: '#eab308' },
+  { letter: 'K', css: '#818cf8' },
+  { letter: 'L', css: '#e7e0d2' },
 ];
+
+export function flowerColor(index: number): FlowerColor {
+  return FLOWER_COLORS[index] === undefined ? { letter: '?', css: 'transparent' } : FLOWER_COLORS[index];
+}
