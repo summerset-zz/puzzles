@@ -38,6 +38,21 @@ const HARD_ROWS = [
   '7#########1',
 ];
 
+/** 用户实战的 11×11（7 种颜色），旧求解器 2000 万节点都搜不出解。 */
+const HARD_11_ROWS = [
+  '##########L',
+  '#DG########',
+  '###########',
+  '##K#####E##',
+  '###########',
+  '#B###A#####',
+  '#A#########',
+  '#B#########',
+  '###########',
+  'LDE########',
+  'K#########G',
+];
+
 function endpointsOf(state: FlowerState): number[][] {
   const total = state.board.w * state.board.h;
   const ends: number[][] = [];
@@ -204,6 +219,27 @@ describe('flowers: solve', () => {
     expect(paths[2][paths[2].length - 1]).toBe(3);
   });
 
+  it('确认无解时返回 complete，而不是「没算完」', () => {
+    // 1 与 2 的两条路径必须交叉，否则连不上
+    const state = parseFlowerRows(['1#2', '###', '2#1']);
+    const result = solveFlowers(state, { limit: 1, timeLimitMs: 1000 });
+
+    expect(result.solutions.length).toBe(0);
+    expect(result.aborted).toBe(false);
+    expect(result.complete).toBe(true);
+  });
+
+  it('11×11 实战谜题（7 色）必须解得出', () => {
+    const state = parseFlowerRows(HARD_11_ROWS);
+    expect(hasFlowerError(validateFlowerState(state))).toBe(false);
+
+    const result = solveFlowers(state, { limit: 1, timeLimitMs: 2000 });
+    expect(result.aborted).toBe(false);
+    expect(result.solutions.length).toBe(1);
+    expect(result.elapsedMs).toBeLessThan(1000);
+    checkSolution(state, result.solutions[0]);
+  });
+
   it('11×11 复杂谜题必须在时间预算内返回，不能卡死', () => {
     const state = parseFlowerRows(HARD_ROWS);
     expect(hasFlowerError(validateFlowerState(state))).toBe(false);
@@ -213,7 +249,7 @@ describe('flowers: solve', () => {
     const elapsed = Date.now() - started;
 
     expect(elapsed).toBeLessThan(3000);
-    expect(result.aborted || result.solutions.length > 0).toBe(true);
     expect(result.nodes).toBeGreaterThan(0);
+    expect(result.aborted || result.solutions.length > 0).toBe(true);
   });
 });
