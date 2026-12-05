@@ -43,9 +43,10 @@
   --pz-cell-on: #35231a;
   --pz-cell-on-border: #5a3f2c;
 
-  /* 关灯 */
-  --pz-lamp: #ffd644;
-  --pz-lamp-border: #efb71c;
+  /* 关灯：藤蔓绿，边缘实色 + 半透明底色 */
+  --pz-lamp: rgba(82, 183, 136, 0.28);
+  --pz-lamp-border: #52b788;
+  --pz-lamp-text: #8fe0b8;
 
   /* 接水管水路 */
   --pz-water-bg: #0f2a33;

@@ -2,7 +2,6 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useLightsStore } from '../../stores/lights';
-import type { LightsMode } from '../../stores/lights';
 import { LIGHTS_PRESETS } from '../../presets';
 import type { LightsState } from '../../core/lights';
 import LightsGrid from '../../components/LightsGrid.vue';
@@ -12,7 +11,7 @@ import BaseInput from '../../components/ui/BaseInput.vue';
 import BaseSelect from '../../components/ui/BaseSelect.vue';
 
 const store = useLightsStore();
-const { state, presetId, mode, result, index, currentSolution, onCount } = storeToRefs(store);
+const { state, presetId, result, index, currentSolution, onCount, locked } = storeToRefs(store);
 
 const showAscii = ref(false);
 
@@ -85,7 +84,6 @@ const presetModel = computed({
   },
   set: function (id: string) {
     if (id) store.applyPreset(id);
-    else presetId.value = '';
   },
 });
 
@@ -107,12 +105,25 @@ const boardH = computed({
   },
 });
 
-function onCell(index: number): void {
-  store.toggleCell(index);
-}
+const summary = computed(function () {
+  const res = result.value;
+  if (!res) return '';
+  if (res.solutions.length === 0) {
+    return onCount.value === 0 ? '灯已经全灭了，不用按任何格子。' : '这个局面无解。';
+  }
+  return (
+    '共 ' +
+    res.totalSolutions +
+    ' 个解 · 最少按 ' +
+    res.solutions[0].length +
+    ' 次 · 用时 ' +
+    res.elapsedMs +
+    ' ms'
+  );
+});
 
-function setMode(next: LightsMode): void {
-  mode.value = next;
+function onCell(cellIndex: number): void {
+  store.toggleCell(cellIndex);
 }
 
 function loadRows(list: string[]): void {
@@ -125,65 +136,46 @@ function loadRows(list: string[]): void {
     <div class="wwps-col wwps-col--left">
       <div class="wwps-toolbar">
         <span class="wwps-toolbar-label">预设</span>
-        <BaseSelect v-model="presetModel" :options="presetOptions" placeholder="自定义" />
+        <BaseSelect v-model="presetModel" :options="presetOptions" />
         <span class="wwps-toolbar-label">尺寸</span>
-        <BaseInput v-model="boardW" :min="1" :max="40" />
+        <BaseInput v-model="boardW" :min="1" :max="20" :disabled="locked" />
         <span class="wwps-toolbar-label">×</span>
-        <BaseInput v-model="boardH" :min="1" :max="40" />
-      </div>
-
-      <div class="wwps-toolbar">
-        <BaseButton :variant="mode === 'shape' ? 'active' : 'default'" @click="setMode('shape')">画形状</BaseButton>
-        <BaseButton :variant="mode === 'lights' ? 'active' : 'default'" @click="setMode('lights')">点灯</BaseButton>
-        <BaseButton @click="store.clearBoard()">清空场地</BaseButton>
-        <BaseButton @click="store.fillBoard()">填满场地</BaseButton>
-        <BaseButton @click="store.allOff()">全灭</BaseButton>
-        <BaseButton @click="store.allOn()">全亮</BaseButton>
+        <BaseInput v-model="boardH" :min="1" :max="20" :disabled="locked" />
+        <BaseButton :disabled="locked" @click="store.allOn()">全亮</BaseButton>
+        <BaseButton :disabled="locked" @click="store.allOff()">全灭</BaseButton>
         <BaseButton @click="showAscii = !showAscii">ASCII</BaseButton>
       </div>
 
       <div class="wwps-editor-host">
-        <LightsGrid :state="displayState" :presses="displayPresses" editable @cell="onCell" />
+        <LightsGrid :state="displayState" :presses="displayPresses" :editable="!locked" @cell="onCell" />
       </div>
 
       <AsciiPanel
         v-if="showAscii"
         :rows="rows"
-        hint="点号或空格 = 场地外；井号 = 场地内灯灭；星号 = 场地内灯亮。行首空格保留。"
+        hint="星号 = 灯亮，井号 = 灯灭。场地永远是填满的矩形，所以不需要写场地外。"
         @load="loadRows"
       />
     </div>
 
     <div class="wwps-col wwps-col--right">
       <div class="wwps-section-title">状态</div>
-      <div class="wwps-status wwps-status--ok">
-        场地 {{ state.board.playable }} 格 · 亮灯 {{ onCount }} 盏
-      </div>
-      <div class="wwps-legend">
-        <span class="wwps-legend-item"><i class="wwps-legend-dot wwps-legend-dot--on" />灯亮</span>
-        <span class="wwps-legend-item"><i class="wwps-legend-dot wwps-legend-dot--off" />灯灭</span>
+      <div class="wwps-status" :class="onCount === 0 || locked ? 'wwps-status--ok' : 'wwps-status--bad'">
+        场地 {{ state.board.w }} × {{ state.board.h }} · 亮灯 {{ onCount }} 盏
+        <template v-if="locked && currentSolution">· 按 {{ currentSolution.length }} 下可全灭</template>
       </div>
       <p class="wwps-hint">
-        {{ mode === 'shape' ? '画形状：点击格子把它加入 / 移出场地。' : '点灯：点击场地内的格子切换亮 / 灭。' }}
+        点击一格会翻转它自己和上下左右四格。同一格点两次等于没点，所以解只跟「点哪些格子」有关，顺序无所谓。
       </p>
       <div class="wwps-actions">
-        <BaseButton variant="primary" :disabled="state.board.playable === 0" @click="store.runSolve()">
-          求解
-        </BaseButton>
+        <BaseButton v-if="!locked" variant="primary" @click="store.runSolve()">求解</BaseButton>
+        <BaseButton v-else variant="primary" @click="store.unlock()">编辑</BaseButton>
       </div>
     </div>
 
     <div v-if="result" class="wwps-results">
-      <template v-if="result.solutions.length === 0">
-        <div class="wwps-result-summary">
-          {{ onCount === 0 ? '灯已经全灭了，不用按任何格子。' : '这个局面无解。' }}
-        </div>
-      </template>
-      <template v-else>
-        <div class="wwps-result-summary">
-          共 {{ result.totalSolutions }} 个解 · 最少按 {{ result.solutions[0].length }} 次 · 用时
-          {{ result.elapsedMs }} ms
-        </div>
+      <div class="wwps-result-summary">{{ summary }}</div>
+      <template v-if="result.solutions.length > 0">
         <div class="wwps-nav">
           <BaseButton :disabled="index <= 0" @click="store.step(-1)">‹ 上一个</BaseButton>
           <span class="wwps-nav-counter">
@@ -192,11 +184,8 @@ function loadRows(list: string[]): void {
           <BaseButton :disabled="index >= result.solutions.length - 1" @click="store.step(1)">下一个 ›</BaseButton>
           <BaseButton @click="startDemo">演示</BaseButton>
         </div>
-        <div class="wwps-result-summary">
-          {{ demoState ? demoText : '顺序无关：依次点击带编号的格子即可，从 1 开始。' }}
-        </div>
-        <div class="wwps-result-preview">
-          <LightsGrid :state="displayState" :presses="displayPresses" :editable="false" />
+        <div class="wwps-hint">
+          {{ demoState ? demoText : '盘面上标的就是要按的格子，从 1 开始，顺序无所谓。' }}
         </div>
       </template>
     </div>

@@ -26,7 +26,7 @@ describe('lights: parse', () => {
   });
 
   it('ASCII 往返一致', () => {
-    const preset = findLightsPreset('classic-5x5');
+    const preset = findLightsPreset('rect-5x5');
     if (!preset) throw new Error('missing preset');
     const state = parseLightsRows(preset.rows);
     expect(lightsToRows(state)).toEqual(preset.rows);
@@ -58,7 +58,7 @@ describe('lights: pressAt', () => {
 
 describe('lights: solve', () => {
   it('经典 5×5 全亮：有解，最少 15 步', () => {
-    const preset = findLightsPreset('classic-5x5');
+    const preset = findLightsPreset('rect-5x5');
     if (!preset) throw new Error('missing preset');
     const state = parseLightsRows(preset.rows);
 
@@ -75,7 +75,7 @@ describe('lights: solve', () => {
   });
 
   it('解里没有重复格子，且都落在场地内', () => {
-    const preset = findLightsPreset('classic-5x5');
+    const preset = findLightsPreset('rect-5x5');
     if (!preset) throw new Error('missing preset');
     const state = parseLightsRows(preset.rows);
     const result = solveLights(state, { maxSolutions: 8 });
