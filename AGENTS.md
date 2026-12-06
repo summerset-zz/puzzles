@@ -107,6 +107,26 @@ Numberlink：每种颜色恰好两朵花，用路径连起来，路径之间不�
 所有盘面的上方 / 左侧都画坐标标尺：列用字母（A…Z, AA…），行用数字，`A1` 是左上角。
 鼠标当前格子的坐标显示在标尺左上角的框里。预设里也用同一套坐标描述格子（`parseCoord` / `coordLabel`）。
 
+## 地图模块
+
+不是求解题，是各场景俯视图的浏览（`#/wow-talebound/maps`）。数据层很薄：
+
+| 位置 | 内容 |
+| --- | --- |
+| `public/maps/index.json` | 地图列表（`id` / `name` / `preview`），顺序即展示顺序 |
+| `public/maps/<id>/manifest.json` | `cols/rows/width/height/maxZoom` + 世界坐标 `bounds` |
+| `public/maps/<id>/{z}/{x}/{y}.webp` | XYZ 瓦片，**y=0 是最上面一行**，一图 20–80 张 |
+| `data/maps/<id>.json` | 标注（POI + 路径），坐标是**归一化 0…1**，`u` 向右 `v` 向下 |
+
+- 瓦片由 `warcraftwiki-puzzlesolver-py` 的 `tile_maps.py` 生成，规格见 `.notes/MAP_TILES_SPEC.md`；
+  **那边改格式，这边 `src/core/map.ts` 要跟着改**。
+- 坐标换算只写在 `src/core/map.ts`（`toLatLng` / `toUv`），组件里不许再乘乘除除。
+- 标注数据用 `import.meta.glob('/data/maps/*.json')` 打进包，不做构建期复制。
+- Leaflet 的两个坑（踩过）：默认 `CRS.Simple` 会让瓦片 y 变成负数；我们的瓦片层级从 0 开始，
+  而 Leaflet 的 z0 是 1:1 —— 所以用 `Transformation(1, 0, -1, height)` + `zoomOffset: maxZoom`，
+  地图缩放取 `-maxZoom … 0`。瓦片 URL 不能过 `new URL()`（会把 `{z}` 转义成 `%7Bz%7D`）。
+- Leaflet 只在 `MapView.vue` 里动态 `import()`，别让它进谜题页的首屏包。
+
 ## 新增一个谜题
 
 1. `src/core/xxx.ts` —— 数据结构、规则判定、求解器（带兜底）。

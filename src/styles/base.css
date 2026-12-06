@@ -1366,6 +1366,217 @@ a {
   opacity: 0.7;
 }
 
+/* ---- 地图 ---- */
+
+.map-list__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.map-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--pz-border);
+  background: var(--pz-panel-2);
+  text-decoration: none;
+  color: var(--pz-text);
+}
+
+.map-card:hover {
+  border-color: var(--pz-accent);
+}
+
+.map-card__thumb {
+  display: block;
+  aspect-ratio: 4 / 3;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--pz-panel-deep);
+  margin-bottom: 6px;
+}
+
+.map-card__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.map-card__name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--pz-text-title);
+}
+
+.map-card__id {
+  font-size: 11px;
+  color: var(--pz-text-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.map-page {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.map-stage {
+  position: relative;
+  border-radius: 10px;
+  border: 1px solid var(--pz-border);
+  overflow: hidden;
+  background: var(--pz-panel-deep);
+}
+
+.map-canvas {
+  width: 100%;
+  height: 68vh;
+  min-height: 380px;
+}
+
+.map-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--pz-text-muted);
+}
+
+/* Leaflet 自带的配色覆盖成主题色 */
+.leaflet-container {
+  background: var(--pz-panel-deep);
+  font: inherit;
+  outline: none;
+}
+
+.leaflet-bar a,
+.leaflet-bar a:hover {
+  background: var(--pz-panel-2);
+  border-bottom-color: var(--pz-border);
+  color: var(--pz-text);
+}
+
+.leaflet-bar a:hover {
+  background: var(--pz-panel-3);
+  color: var(--pz-accent);
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: var(--pz-panel-2);
+  color: var(--pz-text);
+  box-shadow: 0 6px 18px -8px #000;
+}
+
+.leaflet-popup-content {
+  margin: 10px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* POI：一个圆点 + 右侧文字，锚点在圆点中心 */
+.map-poi {
+  background: none;
+  border: none;
+}
+
+.map-poi__dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid #00000066;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 6px #000000aa;
+  vertical-align: middle;
+}
+
+.map-poi__dot--town { background: #f7b10a; }
+.map-poi__dot--poi { background: #ebdec2; }
+.map-poi__dot--npc { background: #6fd08c; }
+.map-poi__dot--puzzle { background: #b28bff; }
+.map-poi__dot--chest { background: #ff9f43; }
+.map-poi__dot--note { background: #38a9ff; }
+
+.map-poi__label {
+  position: absolute;
+  left: 10px;
+  top: 0;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--pz-text-title);
+  text-shadow: 0 1px 3px #000, 0 0 6px #000;
+  pointer-events: none;
+}
+
+/* 浮在右上角的标注列表 */
+.map-panel {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 500;
+  width: 190px;
+  max-height: 60%;
+  overflow-y: auto;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--pz-border-strong);
+  background: color-mix(in srgb, var(--pz-panel) 88%, transparent);
+  backdrop-filter: blur(4px);
+}
+
+.map-panel__title {
+  font-size: 11px;
+  color: var(--pz-text-muted);
+  margin-bottom: 6px;
+}
+
+.map-panel__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 6px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--pz-text);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.map-panel__item:hover {
+  background: var(--pz-panel-3);
+}
+
+.map-panel__item .map-poi__dot {
+  transform: none;
+  flex: none;
+}
+
+.map-panel__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.map-panel__type {
+  flex: none;
+  font-size: 10px;
+  color: var(--pz-text-muted);
+}
+
 @media (max-width: 640px) {
   .wwps {
     grid-template-columns: minmax(0, 1fr);
@@ -1375,5 +1586,13 @@ a {
 
   .app-nav {
     margin-left: 0;
+  }
+
+  .map-canvas {
+    height: 58vh;
+  }
+
+  .map-panel {
+    width: 150px;
   }
 }

@@ -28,5 +28,9 @@ import { RouterLink } from 'vue-router';
       <h2>反光镜</h2>
       <p>旋转镜子，把光从入口引到出口。</p>
     </RouterLink>
+    <RouterLink class="site-card" to="/wow-talebound/maps">
+      <h2>地图</h2>
+      <p>各场景的俯视图，标出城镇、谜题点与路线。</p>
+    </RouterLink>
   </div>
 </template>

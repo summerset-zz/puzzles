@@ -61,6 +61,16 @@ const router = createRouter({
           name: 'talebound-mirrors',
           component: () => import('../views/wow-talebound/MirrorsView.vue'),
         },
+        {
+          path: 'maps',
+          name: 'talebound-maps',
+          component: () => import('../views/wow-talebound/MapsListView.vue'),
+        },
+        {
+          path: 'maps/:mapId',
+          name: 'talebound-map',
+          component: () => import('../views/wow-talebound/MapView.vue'),
+        },
       ],
     },
     { path: '/:pathMatch(.*)*', redirect: '/' },

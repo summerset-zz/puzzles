@@ -11,7 +11,7 @@ import { RouterLink } from 'vue-router';
   <div class="site-modules">
     <RouterLink class="site-card" to="/wow-talebound">
       <h2>魔兽世界：奇闻之境</h2>
-      <p>方块拼图 · 关灯 · 花田 · 接水管 · 宝石 · 反光镜</p>
+      <p>方块拼图 · 关灯 · 花田 · 接水管 · 宝石 · 反光镜 · 地图</p>
       <span class="site-card__tag">wow-talebound</span>
     </RouterLink>
   </div>
