@@ -1,0 +1,29 @@
+{
+  "maps": [
+    {
+      "id": "jizhen",
+      "name": "棘坟镇（主城）",
+      "preview": "jizhen/preview.webp"
+    },
+    {
+      "id": "duijue",
+      "name": "棘坟镇（最终对决）",
+      "preview": "duijue/preview.webp"
+    },
+    {
+      "id": "anwang",
+      "name": "暗湾镇",
+      "preview": "anwang/preview.webp"
+    },
+    {
+      "id": "lvji",
+      "name": "绿蓟林",
+      "preview": "lvji/preview.webp"
+    },
+    {
+      "id": "yewang",
+      "name": "魅夜王庭",
+      "preview": "yewang/preview.webp"
+    }
+  ]
+}

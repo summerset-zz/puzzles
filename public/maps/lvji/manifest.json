@@ -1,0 +1,42 @@
+{
+  "id": "lvji",
+  "name": "绿蓟林",
+  "tileSize": 256,
+  "cols": 7,
+  "rows": 5,
+  "width": 1792,
+  "height": 1280,
+  "maxZoom": 3,
+  "preview": "preview.webp",
+  "bounds": {
+    "min": [
+      6102.699,
+      -2545.755,
+      -37.96404266357422
+    ],
+    "max": [
+      6737.431,
+      -2092.375,
+      439.9716491699219
+    ]
+  },
+  "source": {
+    "file": "lvji_4k.png",
+    "pixels": 4096,
+    "tiles": "19-20/27-28",
+    "orthoScale": 1280.71923828125,
+    "rotationDeg": 180.0,
+    "crop": {
+      "x0": 1090,
+      "y0": 1000,
+      "x1": 3120,
+      "y1": 2450,
+      "pad": [
+        "right",
+        "bottom"
+      ]
+    },
+    "watermark": "summerset-zz"
+  },
+  "credit": "底图由客户端资源离线渲染"
+}

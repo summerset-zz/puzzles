@@ -1,0 +1,42 @@
+{
+  "id": "jizhen",
+  "name": "棘坟镇（主城）",
+  "tileSize": 256,
+  "cols": 6,
+  "rows": 5,
+  "width": 1536,
+  "height": 1280,
+  "maxZoom": 3,
+  "preview": "preview.webp",
+  "bounds": {
+    "min": [
+      -401.771,
+      -3890.178,
+      -75.33114624023438
+    ],
+    "max": [
+      116.283,
+      -3458.566,
+      412.7665100097656
+    ]
+  },
+  "source": {
+    "file": "jizhen_4k.png",
+    "pixels": 4096,
+    "tiles": "31-32/24-25",
+    "orthoScale": 1229.4033203125,
+    "rotationDeg": 180.0,
+    "crop": {
+      "x0": 1649,
+      "y0": 1662,
+      "x1": 3375,
+      "y1": 3100,
+      "pad": [
+        "right",
+        "bottom"
+      ]
+    },
+    "watermark": "summerset-zz"
+  },
+  "credit": "底图由客户端资源离线渲染"
+}

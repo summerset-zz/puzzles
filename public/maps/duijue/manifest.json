@@ -1,0 +1,42 @@
+{
+  "id": "duijue",
+  "name": "棘坟镇（最终对决）",
+  "tileSize": 256,
+  "cols": 9,
+  "rows": 7,
+  "width": 2304,
+  "height": 1792,
+  "maxZoom": 4,
+  "preview": "preview.webp",
+  "bounds": {
+    "min": [
+      -10126.468,
+      12579.15,
+      -26.2710018157959
+    ],
+    "max": [
+      -9478.874,
+      13082.775,
+      406.710205078125
+    ]
+  },
+  "source": {
+    "file": "duijue_4k.png",
+    "pixels": 4096,
+    "tiles": "49-50/55-56",
+    "orthoScale": 1088.0003662109375,
+    "rotationDeg": 180.0,
+    "crop": {
+      "x0": 1592,
+      "y0": 895,
+      "x1": 4030,
+      "y1": 2791,
+      "pad": [
+        "left",
+        "bottom"
+      ]
+    },
+    "watermark": "summerset-zz"
+  },
+  "credit": "底图由客户端资源离线渲染"
+}

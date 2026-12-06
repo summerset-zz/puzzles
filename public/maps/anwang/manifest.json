@@ -1,0 +1,42 @@
+{
+  "id": "anwang",
+  "name": "暗湾镇",
+  "tileSize": 256,
+  "cols": 5,
+  "rows": 3,
+  "width": 1280,
+  "height": 768,
+  "maxZoom": 3,
+  "preview": "preview.webp",
+  "bounds": {
+    "min": [
+      12892.56,
+      -14705.226,
+      3781.368896484375
+    ],
+    "max": [
+      13566.14,
+      -14301.163,
+      5170.8369140625
+    ]
+  },
+  "source": {
+    "file": "anwang_4k.png",
+    "pixels": 4096,
+    "tiles": "6-7/4-5",
+    "orthoScale": 1749.51416015625,
+    "rotationDeg": 180.0,
+    "crop": {
+      "x0": 2000,
+      "y0": 1763,
+      "x1": 3577,
+      "y1": 2709,
+      "pad": [
+        "right",
+        "bottom"
+      ]
+    },
+    "watermark": "summerset-zz"
+  },
+  "credit": "底图由客户端资源离线渲染"
+}
