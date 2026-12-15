@@ -3,6 +3,7 @@ import { defineStore } from 'pinia';
 import {
   PIPE_EMPTY,
   createEmptyPipeState,
+  cyclePipeType,
   parsePipeRows,
   pipesToRows,
   resizePipeState,
@@ -32,8 +33,10 @@ export const usePipesStore = defineStore('pipes', () => {
     result.value = null;
   }
 
-  function cycleCell(cellIndex: number): void {
+  /** `step` = +1 左键顺时针，-1 右键逆时针。 */
+  function cycleCell(cellIndex: number, step: number): void {
     if (locked.value) return;
+    if (cellIndex < 0 || cellIndex >= state.value.types.length) return;
     const next = {
       w: state.value.w,
       h: state.value.h,
@@ -41,7 +44,7 @@ export const usePipesStore = defineStore('pipes', () => {
       entryCol: state.value.entryCol,
       exitCol: state.value.exitCol,
     };
-    next.types[cellIndex] = (next.types[cellIndex] + 1) % 5;
+    next.types[cellIndex] = cyclePipeType(next.types[cellIndex], step);
     state.value = next;
     presetId.value = '';
     clearResult();
@@ -86,9 +89,16 @@ export const usePipesStore = defineStore('pipes', () => {
     clearResult();
   }
 
+  /** 从 ASCII 载入：行列数完全跟文本走，宽度变了就把入口 / 出口重新举中。 */
   function importRows(rows: string[]): void {
     if (locked.value) return;
-    state.value = parsePipeRows(rows, state.value.entryCol, state.value.exitCol);
+    const next = parsePipeRows(rows, state.value.entryCol, state.value.exitCol);
+    if (next.w !== state.value.w) {
+      const middle = Math.floor(next.w / 2);
+      next.entryCol = middle;
+      next.exitCol = middle;
+    }
+    state.value = next;
     presetId.value = '';
     clearResult();
   }

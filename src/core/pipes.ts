@@ -3,7 +3,7 @@
  *
  * 规则：
  * - 棋盘外底边有入口（水往上流进棋盘），顶边有出口。
- * - 每格是一种管道：I 直线 / L 拐角 / T 三通 / X 十字 / 空白。
+ * - 每格是一种管道：1 直线 / 2 拐角 / 3 三通 / 0 空白（这四个数字同时也是 ASCII 字符）。
  * - 旋转管道，让水从入口流到出口；
  *   并且**水淹到的每个格子，所有开口都必须接到别的被水淹的格子**（或入口 / 出口），
  *   否则就算漏水，不合法。
@@ -12,13 +12,17 @@
  * 水淹集合每扩大一格，该格的旋转就被 need 约束收紧；一旦某个开口无处可去就立即回退。
  */
 
-export const PIPE_I = 0;
-export const PIPE_L = 1;
-export const PIPE_T = 2;
-export const PIPE_X = 3;
-export const PIPE_EMPTY = 4;
+/** 实体类型同时就是 ASCII 字符：0 空白 / 1 直线 / 2 拐角 / 3 三通。 */
+export const PIPE_EMPTY = 0;
+export const PIPE_I = 1;
+export const PIPE_L = 2;
+export const PIPE_T = 3;
 
-export const PIPE_TYPE_NAMES = ['直线', '拐角', 'T 型', '十字', '空白'];
+/** 索引即类型值。 */
+export const PIPE_TYPE_NAMES = ['空白', '直线', '拐角', 'T 型'];
+
+/** 管型总数（也是左键 / 右键循环的档位数）。 */
+export const PIPE_TYPE_COUNT = 4;
 
 /** 方向：0 = 上，1 = 右，2 = 下，3 = 左。 */
 const DX = [0, 1, 0, -1];
@@ -26,13 +30,12 @@ const DY = [-1, 0, 1, 0];
 const UP = 0;
 const DOWN = 2;
 
-/** 每种管道的基准开口掩码（bit0 上、bit1 右、bit2 下、bit3 左）。 */
+/** 每种管道的基准开口掩码（bit0 上、bit1 右、bit2 下、bit3 左），下标即类型值。 */
 const BASE_MASK = [
-  1 | 4, // I：上下
-  1 | 2, // L：上右
-  1 | 2 | 4, // T：上右下
-  15, // X
-  0, // 空白
+  0, // 0 空白
+  1 | 4, // 1 直线：上下
+  1 | 2, // 2 拐角：上右
+  1 | 2 | 4, // 3 三通：上右下
 ];
 
 export interface PipeState {
@@ -91,17 +94,22 @@ export function maskChar(mask: number): string {
 export function charToType(ch: string): number {
   if (!ch) return PIPE_EMPTY;
   const c = ch.toUpperCase();
-  if (c === 'I' || c === '|' || '\u2502\u2503\u2500\u2501-'.indexOf(c) >= 0) return PIPE_I;
-  if (c === 'L' || '\u2514\u250C\u2510\u2518\u2517\u250F\u2513\u251B'.indexOf(c) >= 0) return PIPE_L;
-  if (c === 'T' || '\u251C\u2524\u252C\u2534\u2523\u252B\u2533\u253B'.indexOf(c) >= 0) return PIPE_T;
-  if (c === 'X' || c === '+' || c === '\u253C' || c === '\u254B') return PIPE_X;
+  // 数字是标准写法；字母 I/L/T 和画线字符也认，方便从别处抄过来
+  if (c === '1' || c === 'I' || c === '|' || '\u2502\u2503\u2500\u2501-'.indexOf(c) >= 0) return PIPE_I;
+  if (c === '2' || c === 'L' || '\u2514\u250C\u2510\u2518\u2517\u250F\u2513\u251B'.indexOf(c) >= 0) return PIPE_L;
+  if (c === '3' || c === 'T' || '\u251C\u2524\u252C\u2534\u2523\u252B\u2533\u253B'.indexOf(c) >= 0) return PIPE_T;
   return PIPE_EMPTY;
 }
 
-const TYPE_CHARS = ['I', 'L', 'T', 'X', '.'];
+const TYPE_CHARS = ['0', '1', '2', '3'];
 
 export function typeChar(type: number): string {
-  return TYPE_CHARS[type] === undefined ? '.' : TYPE_CHARS[type];
+  return TYPE_CHARS[type] === undefined ? '0' : TYPE_CHARS[type];
+}
+
+/** 沿档位循环切换管型：左键 +1，右键 -1。 */
+export function cyclePipeType(type: number, step: number): number {
+  return (((type + step) % PIPE_TYPE_COUNT) + PIPE_TYPE_COUNT) % PIPE_TYPE_COUNT;
 }
 
 export function parsePipeRows(rows: string[], entryCol?: number, exitCol?: number): PipeState {

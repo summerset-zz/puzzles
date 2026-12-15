@@ -28,7 +28,8 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
-  (e: 'cell', index: number): void;
+  /** step = +1 左键（下一档），-1 右键（上一档）。 */
+  (e: 'cell', index: number, step: number): void;
 }>();
 
 const solved = computed(function () {
@@ -150,7 +151,13 @@ function cellStyle(): Record<string, string> {
 
 function onClick(index: number): void {
   if (!props.editable) return;
-  emit('cell', index);
+  emit('cell', index, 1);
+}
+
+/** 右键：反方向转一档，同时挡掉浏览器的上下文菜单。 */
+function onContext(index: number): void {
+  if (!props.editable) return;
+  emit('cell', index, -1);
 }
 </script>
 
@@ -168,6 +175,7 @@ function onClick(index: number): void {
           :class="cellClass(i - 1)"
           :style="cellStyle()"
           @click="onClick(i - 1)"
+          @contextmenu.prevent="onContext(i - 1)"
         />
       </div>
 

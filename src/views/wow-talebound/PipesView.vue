@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { storeToRefs } from 'pinia';
 import { usePipesStore } from '../../stores/pipes';
 import { PIPE_PRESETS } from '../../presets';
@@ -11,8 +11,6 @@ import BaseSelect from '../../components/ui/BaseSelect.vue';
 
 const store = usePipesStore();
 const { state, presetId, result, pipeCount, locked } = storeToRefs(store);
-
-const showAscii = ref(false);
 
 const rows = computed(function () {
   return store.toRows();
@@ -94,8 +92,8 @@ const exitModel = computed({
   },
 });
 
-function onCell(index: number): void {
-  store.cycleCell(index);
+function onCell(index: number, step: number): void {
+  store.cycleCell(index, step);
 }
 
 function loadRows(list: string[]): void {
@@ -120,21 +118,13 @@ function loadRows(list: string[]): void {
       </div>
 
       <div class="wwps-toolbar">
-        <span class="wwps-toolbar-label">点格子：直线 → 拐角 → T → 十字 → 空白</span>
+        <span class="wwps-toolbar-label">左键：直线 → 拐角 → 三通 → 空白 · 右键：反方向</span>
         <BaseButton :disabled="locked" @click="store.clearBoard()">清空</BaseButton>
-        <BaseButton @click="showAscii = !showAscii">ASCII</BaseButton>
       </div>
 
       <div class="wwps-editor-host">
         <PipesGrid :state="state" :solution="solution" :editable="!locked" @cell="onCell" />
       </div>
-
-      <AsciiPanel
-        v-if="showAscii"
-        :rows="rows"
-        hint="I = 直线，L = 拐角，T = T 型，X 或 + = 十字，点号或空格 = 空白。"
-        @load="loadRows"
-      />
     </div>
 
     <div class="wwps-col wwps-col--right">
@@ -152,6 +142,15 @@ function loadRows(list: string[]): void {
         </BaseButton>
         <BaseButton v-else variant="primary" @click="store.unlock()">编辑</BaseButton>
       </div>
+
+      <div class="wwps-section-title">快速录入</div>
+      <AsciiPanel
+        :rows="rows"
+        :disabled="locked"
+        live
+        hint="一行一行输入，回车换行，改完自动生效：1 = 直线，2 = 拐角，3 = 三通，0 = 空白。行列数跟着文本走。"
+        @load="loadRows"
+      />
     </div>
 
     <div v-if="result" class="wwps-results">

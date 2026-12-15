@@ -4,9 +4,9 @@ import {
   PIPE_I,
   PIPE_L,
   PIPE_T,
-  PIPE_X,
   candidateMasks,
   charToType,
+  cyclePipeType,
   parsePipeRows,
   pipesToRows,
   solvePipes,
@@ -70,26 +70,32 @@ function verify(state: PipeState, masks: Int8Array): boolean {
 }
 
 const HARD_ROWS = [
-  'LILTTIL',
-  'LTLLILI',
-  'TLILTTL',
-  'LTITTLL',
-  'TTTTILL',
-  'LTLILLI',
-  'LTITTIL',
-  'LTLIIIT',
-  'ILITITL',
+  '2123312',
+  '2322121',
+  '3212332',
+  '2313322',
+  '3333122',
+  '2321221',
+  '2313312',
+  '2321113',
+  '1213132',
 ];
 
 describe('pipes: parse', () => {
-  it('识别四种管道和空白', () => {
+  it('识别 0/1/2/3 四种管型', () => {
+    expect(charToType('0')).toBe(PIPE_EMPTY);
+    expect(charToType('1')).toBe(PIPE_I);
+    expect(charToType('2')).toBe(PIPE_L);
+    expect(charToType('3')).toBe(PIPE_T);
+  });
+
+  it('字母和画线字符也认', () => {
     expect(charToType('I')).toBe(PIPE_I);
     expect(charToType('L')).toBe(PIPE_L);
     expect(charToType('T')).toBe(PIPE_T);
-    expect(charToType('X')).toBe(PIPE_X);
-    expect(charToType('+')).toBe(PIPE_X);
     expect(charToType('.')).toBe(PIPE_EMPTY);
     expect(charToType(' ')).toBe(PIPE_EMPTY);
+    expect(charToType('X')).toBe(PIPE_EMPTY);
   });
 
   it('ASCII 往返一致', () => {
@@ -104,6 +110,13 @@ describe('pipes: parse', () => {
     expect(state.entryCol).toBe(3);
     expect(state.exitCol).toBe(3);
   });
+
+  it('左右键循环四档', () => {
+    expect(cyclePipeType(PIPE_I, 1)).toBe(PIPE_L);
+    expect(cyclePipeType(PIPE_T, 1)).toBe(PIPE_EMPTY);
+    expect(cyclePipeType(PIPE_EMPTY, -1)).toBe(PIPE_T);
+    expect(cyclePipeType(PIPE_I, -1)).toBe(PIPE_EMPTY);
+  });
 });
 
 describe('pipes: candidateMasks', () => {
@@ -111,7 +124,6 @@ describe('pipes: candidateMasks', () => {
     expect(candidateMasks(PIPE_I).length).toBe(2);
     expect(candidateMasks(PIPE_L).length).toBe(4);
     expect(candidateMasks(PIPE_T).length).toBe(4);
-    expect(candidateMasks(PIPE_X).length).toBe(1);
     expect(candidateMasks(PIPE_EMPTY).length).toBe(1);
   });
 
